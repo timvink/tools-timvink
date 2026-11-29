@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Zonsopkomst en zonsondergang in Amsterdam voor elke dag van 2026 en 2027, met uitleg waarom de dagen langer en korter worden.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23F2A900'/%3E%3Cg stroke='%23F2A900' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M16 1v4M16 27v4M1 16h4M27 16h4M5.4 5.4l2.8 2.8M23.8 23.8l2.8 2.8M5.4 26.6l2.8-2.8M23.8 8.2l2.8-2.8'/%3E%3C/g%3E%3C/svg%3E">
+<title>Noams Zonnekalender</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap">
+<style>
+html{color-scheme:light dark}
+*{box-sizing:border-box}
+:root{
+  --ground:#F3F6FB; --panel:#FFFFFF; --ink:#16233B; --muted:#5E7090; --line:#D9E2EE;
+  --sun:#F2A900; --sun-soft:#FFF1C7; --day:#FFD866; --twilight:#F6B48A; --night:#22305A;
+  --sky:#8FC8F2; --sky-night:#1B2647; --earth:#3D8BD9; --land:#4FA36B;
+  --rise:#E07A1F; --set:#B5427A; --up:#2F9B62; --down:#D2465A;
+  --lift:0 4px 0 rgba(22,35,59,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#0C1423; --panel:#15223A; --ink:#E9F0FA; --muted:#9DB0CB; --line:#2A3B58;
+    --sun-soft:#3A3115; --night:#0E1730; --sky:#2C5E8E; --sky-night:#0A1124;
+    --lift:0 4px 0 rgba(0,0,0,.35);
+  }
+}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:Nunito,system-ui,sans-serif;line-height:1.55}
+h1,h2,h3,.big{font-family:Fredoka,Nunito,sans-serif;font-weight:600}
+header{padding:1.5rem clamp(1rem,4vw,2.5rem) .5rem;max-width:1200px;margin:0 auto}
+header h1{margin:0;font-size:clamp(1.9rem,6vw,3rem);line-height:1.1}
+header h1 span{color:var(--sun)}
+header p{margin:.4rem 0 0;color:var(--muted);font-size:1.05rem}
+main{max-width:1200px;margin:0 auto;padding:0 clamp(1rem,4vw,2.5rem) 3rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--lift);padding:1.1rem 1.25rem;margin-top:1.1rem}
+.card h2{margin:0 0 .2rem;font-size:1.35rem}
+.card > p.lead{margin:0 0 .6rem;color:var(--muted)}
+
+/* date bar */
+.datebar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem}
+.datebar .date{font-family:Fredoka,sans-serif;font-size:1.3rem;font-weight:600;min-width:13ch}
+.datebar input[type=range]{flex:1 1 220px}
+button{font:inherit;font-weight:800;border:1px solid var(--line);background:var(--ground);color:var(--ink);border-radius:999px;padding:.45rem .9rem;cursor:pointer}
+button:hover{border-color:var(--sun)}
+button.primary{background:var(--sun);border-color:var(--sun);color:#2a1d00}
+input[type=range]{accent-color:var(--sun);height:28px}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin-top:1.1rem}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:.8rem 1rem;box-shadow:var(--lift)}
+.stat .label{font-size:.9rem;color:var(--muted);font-weight:600}
+.stat .big{font-size:2rem;line-height:1.15}
+.stat .sub{font-size:.85rem;color:var(--muted)}
+.rise{color:var(--rise)} .set{color:var(--set)}
+.up{color:var(--up)} .down{color:var(--down)}
+
+svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+svg text{font-family:Nunito,sans-serif;fill:var(--muted);font-size:13px}
+svg .axis{stroke:var(--line);stroke-width:1}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;font-size:.9rem;color:var(--muted);margin-top:.4rem}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:.35rem}
+
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:1.1rem}
+.why .card{margin-top:0}
+.why h3{margin:0 0 .3rem;font-size:1.15rem}
+.why p{margin:.3rem 0;font-size:.98rem}
+.clockrow{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:.4rem 0 1rem}
+.clockrow .big{font-size:1.6rem;min-width:5ch}
+.clockrow input{flex:1 1 200px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:.8rem}
+.steps li{counter-increment:s;position:relative;padding-left:2.6rem}
+.steps li::before{content:counter(s);position:absolute;left:0;top:.05rem;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--sun);color:#2a1d00;font-family:Fredoka,sans-serif;font-weight:700;display:grid;place-items:center}
+.steps b{font-family:Fredoka,sans-serif;font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.8rem;margin-top:.6rem}
+.fact{border:1px dashed var(--line);border-radius:14px;padding:.7rem .9rem;cursor:pointer}
+.fact:hover{border-color:var(--sun)}
+.fact .big{font-size:1.25rem}
+.fact .sub{color:var(--muted);font-size:.9rem}
+footer{max-width:1200px;margin:0 auto;padding:0 clamp(1rem,4vw,2.5rem) 2rem;color:var(--muted);font-size:.85rem}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>Noams <span>Zonnekalender</span></h1>
+  <p>Hoe laat komt de zon op en gaat hij onder in Amsterdam? Elke dag van 2026 en 2027.</p>
+</header>
+
+<main>
+  <div class="card datebar">
+    <button id="prev" aria-label="Vorige dag">◀</button>
+    <div class="date" id="dateLabel">–</div>
+    <button id="next" aria-label="Volgende dag">▶</button>
+    <input type="range" id="daySlider" min="0" max="729" value="0" aria-label="Kies een dag">
+    <button id="today">Vandaag</button>
+    <button id="play" class="primary">▶ Speel het jaar af</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">☀️ Zon op</div><div class="big rise" id="sRise">–</div><div class="sub" id="sRiseDelta"></div></div>
+    <div class="stat"><div class="label">🌙 Zon onder</div><div class="big set" id="sSet">–</div><div class="sub" id="sSetDelta"></div></div>
+    <div class="stat"><div class="label">⏱️ Zo lang is het licht</div><div class="big" id="sLen">–</div><div class="sub" id="sLenDelta"></div></div>
+    <div class="stat"><div class="label">📐 Zon op z'n hoogst</div><div class="big" id="sNoon">–</div><div class="sub" id="sAlt"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>Twee jaar zon in één plaatje</h2>
+    <p class="lead">Elke dag is een dun streepje van boven (middernacht) naar beneden (middernacht). Geel is licht, blauw is donker. Tik of schuif over het plaatje om een dag te kiezen.</p>
+    <svg id="yearChart" viewBox="0 0 1000 440" role="img" aria-label="Zonsopkomst en zonsondergang per dag"></svg>
+    <div class="legend">
+      <span><i style="background:var(--day)"></i>Zon is op</span>
+      <span><i style="background:var(--twilight)"></i>Schemering (al licht, zon nog net onder)</span>
+      <span><i style="background:var(--night)"></i>Nacht</span>
+      <span>Zie je de sprongen in maart en oktober? Dan gaat de klok een uur vooruit of terug (zomertijd).</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Hoeveel minuten licht erbij of eraf?</h2>
+    <p class="lead">Elke dag vergeleken met de dag ervoor. Groen: de dag wordt langer. Rood: korter. Rond de langste en kortste dag verandert er bijna niks; in maart en september gaat het het snelst.</p>
+    <svg id="deltaChart" viewBox="0 0 1000 215" role="img" aria-label="Verandering in daglengte per dag"></svg>
+  </div>
+
+  <div class="card">
+    <h2>Raar maar waar</h2>
+    <p class="lead">Tik op een weetje om naar die dag te springen.</p>
+    <div class="facts" id="facts"></div>
+  </div>
+
+  <h2 style="margin:2rem 0 .2rem;font-size:1.7rem">Waarom is dat zo?</h2>
+  <p style="margin:0;color:var(--muted)">De drie plaatjes hieronder horen bij de dag die je hierboven kiest. Druk op "Speel het jaar af" en kijk wat er gebeurt.</p>
+
+  <div class="card">
+    <div class="clockrow">
+      <span>🕰️ Klok:</span><span class="big" id="clockLabel">12:00</span>
+      <input type="range" id="clock" min="0" max="1439" value="720" aria-label="Tijd van de dag">
+      <button id="clockPlay">⏸ Klok stilzetten</button>
+    </div>
+    <div class="why">
+      <div class="card">
+        <h3>1. De aarde draait rond de zon</h3>
+        <svg id="orbit" viewBox="0 0 340 340" role="img" aria-label="De aarde in haar baan rond de zon"></svg>
+        <p>Eén rondje om de zon duurt een jaar. De aarde staat <b>scheef</b> en het noordpool-stokje wijst altijd dezelfde kant op (naar de Poolster). Tik op de baan om ergens anders in het jaar te gaan staan.</p>
+      </div>
+      <div class="card">
+        <h3>2. Waar is Amsterdam?</h3>
+        <svg id="side" viewBox="0 0 340 340" role="img" aria-label="Zijaanzicht van de aarde met het pad van Amsterdam"></svg>
+        <p>De aarde draait elke dag één keer om haar as. Het stipje is Amsterdam, het gele stuk van de lijn is het stuk dat in de zon ligt. <span id="sideText"></span></p>
+      </div>
+      <div class="card">
+        <h3>3. Wat zie jij in de lucht?</h3>
+        <svg id="sky" viewBox="0 0 340 340" role="img" aria-label="Pad van de zon langs de hemel"></svg>
+        <p>Je kijkt naar het zuiden. <span id="skyText"></span> De stippellijnen zijn de langste en de kortste dag.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Het verhaal in vijf stapjes</h2>
+    <ol class="steps">
+      <li><b>Dag en nacht.</b> De aarde is een bal die draait. De kant die naar de zon kijkt heeft dag, de andere kant nacht. Eén keer helemaal rond duurt 24 uur.</li>
+      <li><b>De aarde staat scheef.</b> Het stokje van noordpool naar zuidpool staat niet rechtop, maar een beetje schuin: 23½ graad. En het blijft het hele jaar dezelfde kant op wijzen, terwijl de aarde rond de zon reist.</li>
+      <li><b>Zomer: het noorden leunt naar de zon.</b> In juni leunt ons stuk van de aarde naar de zon toe. Amsterdam draait dan een groot stuk van het rondje door het licht: wel 16 uur en 48 minuten. De zon klimt hoog en het is warm.</li>
+      <li><b>Winter: het noorden leunt weg.</b> In december is het precies andersom. Amsterdam is maar 7 uur en 40 minuten in het licht, de zon blijft laag en het is koud. In Australië is het dan juist zomer!</li>
+      <li><b>Het komt niet door de afstand.</b> Veel mensen denken dat het zomer is omdat we dichter bij de zon zijn. Maar begin januari staat de aarde juist het dichtst bij de zon. Het komt echt door het scheef staan.</li>
+    </ol>
+  </div>
+</main>
+
+<footer>Berekend met de formules van NOAA voor Amsterdam (52,37° N, 4,90° O), tijden in Nederlandse tijd inclusief zomertijd. Een minuutje verschil met de krant kan. · <a href="index.html">tools.timvink.nl</a></footer>
+
+<script>
+'use strict';
+const LAT = 52.3676, LON = 4.9041;
+const START = Date.UTC(2026, 0, 1), DAYS = 730, DAY_MS = 864e5;
+const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+const MONTHS = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const MONTHS_LONG = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const WEEKDAYS = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+const NS = 'http://www.w3.org/2000/svg';
+
+/* ---------- sun position (NOAA) ---------- */
+function sunAt(ms) {
+  const T = (ms / DAY_MS + 2440587.5 - 2451545) / 36525;
+  const L0 = ((280.46646 + T * (36000.76983 + T * 0.0003032)) % 360 + 360) % 360;
+  const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+  const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+  const C = Math.sin(M * RAD) * (1.914602 - T * (0.004817 + 0.000014 * T))
+          + Math.sin(2 * M * RAD) * (0.019993 - 0.000101 * T) + Math.sin(3 * M * RAD) * 0.000289;
+  const om = 125.04 - 1934.136 * T;
+  const lambda = L0 + C - 0.00569 - 0.00478 * Math.sin(om * RAD);
+  const eps = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(om * RAD);
+  const decl = Math.asin(Math.sin(eps * RAD) * Math.sin(lambda * RAD)) * DEG;
+  const y = Math.tan(eps * RAD / 2) ** 2;
+  const eot = 4 * DEG * (y * Math.sin(2 * L0 * RAD) - 2 * e * Math.sin(M * RAD)
+    + 4 * e * y * Math.sin(M * RAD) * Math.cos(2 * L0 * RAD)
+    - 0.5 * y * y * Math.sin(4 * L0 * RAD) - 1.25 * e * e * Math.sin(2 * M * RAD));
+  return { decl, eot, lambda: ((lambda % 360) + 360) % 360 }; // degrees, minutes, degrees
+}
+
+// UTC minutes after 00:00 UTC of the day starting at dayMs, for the sun crossing altitude h0 (degrees).
+function crossing(dayMs, h0, rising) {
+  let t = 720 - 4 * LON; // first guess: solar noon
+  for (let k = 0; k < 3; k++) {
+    const s = sunAt(dayMs + t * 6e4);
+    const noon = 720 - 4 * LON - s.eot;
+    const cosH = (Math.sin(h0 * RAD) - Math.sin(LAT * RAD) * Math.sin(s.decl * RAD)) / (Math.cos(LAT * RAD) * Math.cos(s.decl * RAD));
+    const H = Math.acos(Math.max(-1, Math.min(1, cosH))) * DEG;
+    t = rising ? noon - 4 * H : noon + 4 * H;
+  }
+  return t;
+}
+
+function altAz(ms) {
+  const s = sunAt(ms);
+  const d = new Date(ms);
+  const utcMin = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60;
+  const H = ((utcMin + s.eot + 4 * LON) / 4 - 180) * RAD;
+  const dl = s.decl * RAD, ph = LAT * RAD;
+  const alt = Math.asin(Math.sin(ph) * Math.sin(dl) + Math.cos(ph) * Math.cos(dl) * Math.cos(H)) * DEG;
+  const az = (Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(ph) - Math.tan(dl) * Math.cos(ph)) * DEG + 180 + 360) % 360;
+  return { alt, az, H: H * DEG, decl: s.decl };
+}
+
+/* ---------- Dutch clock: CET, CEST from last Sunday of March to last Sunday of October (01:00 UTC) ---------- */
+function lastSunday(year, month) {
+  const d = new Date(Date.UTC(year, month + 1, 0));
+  return Date.UTC(year, month, d.getUTCDate() - d.getUTCDay(), 1);
+}
+function offsetMin(ms) {
+  const y = new Date(ms).getUTCFullYear();
+  return ms >= lastSunday(y, 2) && ms < lastSunday(y, 9) ? 120 : 60;
+}
+
+/* ---------- precompute both years ---------- */
+const days = [];
+for (let i = 0; i < DAYS; i++) {
+  const ms = START + i * DAY_MS;
+  const off = offsetMin(ms + 12 * 36e5);
+  const rise = crossing(ms, -0.833, true) + off, set = crossing(ms, -0.833, false) + off;
+  const dawn = crossing(ms, -6, true) + off, dusk = crossing(ms, -6, false) + off;
+  const noonMs = ms + (720 - 4 * LON - sunAt(ms + 12 * 36e5).eot) * 6e4;
+  const top = altAz(noonMs);
+  days.push({ ms, off, rise, set, dawn, dusk, len: set - rise, noon: (noonMs - ms) / 6e4 + off, alt: top.alt, decl: top.decl, lambda: sunAt(ms + 12 * 36e5).lambda });
+}
+// Solstices and equinoxes: the day on which the sun's longitude passes 0/90/180/270.
+const markers = [];
+const MARK_NAMES = { 0: 'lente begint', 90: 'langste dag', 180: 'herfst begint', 270: 'kortste dag' };
+for (let i = 1; i < DAYS; i++) {
+  for (const deg of [0, 90, 180, 270]) {
+    const a = (days[i - 1].lambda - deg + 360) % 360, b = (days[i].lambda - deg + 360) % 360;
+    if (a > 300 && b < 60) markers.push({ i: 360 - a < b ? i - 1 : i, deg, name: MARK_NAMES[deg] }); // whichever noon is closest
+  }
+}
+
+/* ---------- formatting ---------- */
+const pad = n => String(n).padStart(2, '0');
+function hhmm(min) { min = Math.round(min); min = ((min % 1440) + 1440) % 1440; return pad(Math.floor(min / 60)) + ':' + pad(min % 60); }
+function dur(min) { min = Math.round(min); return Math.floor(min / 60) + ' uur ' + (min % 60) + ' min'; }
+function dateText(i, withDay = true) {
+  const d = new Date(days[i].ms);
+  return (withDay ? WEEKDAYS[d.getUTCDay()] + ' ' : '') + d.getUTCDate() + ' ' + MONTHS_LONG[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+}
+function deltaText(v, laterWord, earlierWord) {
+  const m = Math.round(v);
+  if (m === 0) return 'net zo als gisteren';
+  return Math.abs(m) + ' min ' + (m > 0 ? laterWord : earlierWord) + ' dan gisteren';
+}
+
+/* ---------- svg helpers ---------- */
+function el(tag, attrs = {}, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function text(parent, x, y, str, attrs = {}) { const t = el('text', { x, y, ...attrs }, parent); t.textContent = str; return t; }
+function svgPoint(svg, evt) {
+  const p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+/* ---------- state ---------- */
+let sel = 0, clockMin = 720, clockRunning = true, playing = false;
+const todayIdx = Math.floor((Date.now() - START) / DAY_MS);
+const $ = id => document.getElementById(id);
+
+/* ---------- year chart ---------- */
+const YC = { svg: $('yearChart'), L: 46, R: 990, T: 26, B: 400 };
+YC.x = i => YC.L + (i + 0.5) * (YC.R - YC.L) / DAYS;
+YC.y = m => YC.T + m / 1440 * (YC.B - YC.T);
+function bandPath(top, bottom) {
+  let d = '';
+  for (let i = 0; i < DAYS; i++) d += (i ? 'L' : 'M') + YC.x(i).toFixed(1) + ' ' + YC.y(days[i][top]).toFixed(1);
+  for (let i = DAYS - 1; i >= 0; i--) d += 'L' + YC.x(i).toFixed(1) + ' ' + YC.y(days[i][bottom]).toFixed(1);
+  return d + 'Z';
+}
+function linePath(key) {
+  let d = '';
+  for (let i = 0; i < DAYS; i++) {
+    const jump = i && days[i].off !== days[i - 1].off;
+    d += (i && !jump ? 'L' : 'M') + YC.x(i).toFixed(1) + ' ' + YC.y(days[i][key]).toFixed(1);
+  }
+  return d;
+}
+function drawYearChart() {
+  const s = YC.svg; s.innerHTML = '';
+  const xL = YC.L, xR = YC.R;
+  el('rect', { x: xL, y: YC.T, width: xR - xL, height: YC.B - YC.T, fill: 'var(--night)', rx: 6 }, s);
+  el('path', { d: bandPath('dawn', 'dusk'), fill: 'var(--twilight)' }, s);
+  el('path', { d: bandPath('rise', 'set'), fill: 'var(--day)' }, s);
+  for (let h = 0; h <= 24; h += 3) {
+    const y = YC.y(h * 60);
+    el('line', { x1: xL, x2: xR, y1: y, y2: y, stroke: '#000', 'stroke-opacity': .08 }, s);
+    text(s, xL - 6, y + 4, pad(h) + ':00', { 'text-anchor': 'end', 'font-size': 11 });
+  }
+  // months
+  for (let i = 0; i < DAYS; i++) {
+    const d = new Date(days[i].ms);
+    if (d.getUTCDate() !== 1) continue;
+    const x = YC.x(i) - (YC.R - YC.L) / DAYS / 2;
+    el('line', { x1: x, x2: x, y1: YC.T, y2: YC.B + 4, stroke: '#000', 'stroke-opacity': d.getUTCMonth() ? .07 : .35 }, s);
+    text(s, x + 2, YC.B + 17, MONTHS[d.getUTCMonth()], { 'font-size': 11 });
+    if (d.getUTCMonth() === 0) text(s, x + 2, YC.B + 34, d.getUTCFullYear(), { 'font-weight': 800, fill: 'var(--ink)' });
+  }
+  for (const m of markers) {
+    const x = YC.x(m.i);
+    el('line', { x1: x, x2: x, y1: YC.T - 4, y2: YC.B, stroke: 'var(--ink)', 'stroke-opacity': .35, 'stroke-dasharray': '3 3' }, s);
+    text(s, x, YC.T - 8, m.name, { 'text-anchor': x > YC.R - 40 ? 'end' : 'middle', 'font-size': 11 });
+  }
+  el('path', { d: linePath('rise'), fill: 'none', stroke: 'var(--rise)', 'stroke-width': 2.2 }, s);
+  el('path', { d: linePath('set'), fill: 'none', stroke: 'var(--set)', 'stroke-width': 2.2 }, s);
+  if (todayIdx >= 0 && todayIdx < DAYS) {
+    const x = YC.x(todayIdx);
+    el('line', { x1: x, x2: x, y1: YC.T, y2: YC.B, stroke: '#fff', 'stroke-width': 1.5, 'stroke-opacity': .8 }, s);
+    text(s, x, YC.B - 6, 'vandaag', { 'text-anchor': 'middle', 'font-size': 11, fill: '#fff', 'font-weight': 800 });
+  }
+  YC.cursor = el('g', {}, s);
+  el('rect', { x: xL, y: YC.T, width: xR - xL, height: YC.B - YC.T, fill: 'transparent', style: 'cursor:crosshair' }, s);
+}
+function updateYearCursor() {
+  const g = YC.cursor; g.innerHTML = '';
+  const d = days[sel], x = YC.x(sel);
+  el('line', { x1: x, x2: x, y1: YC.T, y2: YC.B, stroke: 'var(--ink)', 'stroke-width': 2 }, g);
+  const right = sel < DAYS * 0.8;
+  for (const [key, color, label] of [['rise', 'var(--rise)', 'op '], ['set', 'var(--set)', 'onder ']]) {
+    const y = YC.y(d[key]);
+    el('circle', { cx: x, cy: y, r: 6, fill: color, stroke: '#fff', 'stroke-width': 2 }, g);
+    text(g, x + (right ? 10 : -10), y + (key === 'rise' ? -8 : 18), label + hhmm(d[key]), { 'text-anchor': right ? 'start' : 'end', 'font-weight': 800, 'font-size': 14, fill: 'var(--ink)', 'paint-order': 'stroke', stroke: 'var(--panel)', 'stroke-width': 5 });
+  }
+}
+
+/* ---------- delta chart ---------- */
+const DC = { svg: $('deltaChart'), L: 46, R: 990, T: 12, B: 176, max: 5 };
+DC.x = YC.x;
+DC.y = v => (DC.T + DC.B) / 2 - v / DC.max * (DC.B - DC.T) / 2;
+function deltaOf(i) { return i ? days[i].len - days[i - 1].len : days[1].len - days[0].len; }
+function drawDeltaChart() {
+  const s = DC.svg; s.innerHTML = '';
+  const w = (DC.R - DC.L) / DAYS;
+  for (const v of [-4, -2, 0, 2, 4]) {
+    const y = DC.y(v);
+    el('line', { x1: DC.L, x2: DC.R, y1: y, y2: y, class: 'axis', 'stroke-opacity': v ? .6 : 1 }, s);
+    text(s, DC.L - 6, y + 4, (v > 0 ? '+' : '') + v + ' min', { 'text-anchor': 'end', 'font-size': 11 });
+  }
+  for (let i = 0; i < DAYS; i++) {
+    const v = deltaOf(i), y0 = DC.y(0), y1 = DC.y(v);
+    el('rect', { x: DC.L + i * w, y: Math.min(y0, y1), width: w + .3, height: Math.abs(y1 - y0), fill: v >= 0 ? 'var(--up)' : 'var(--down)' }, s);
+  }
+  for (let i = 0; i < DAYS; i++) {
+    const d = new Date(days[i].ms);
+    if (d.getUTCDate() !== 1) continue;
+    const x = YC.x(i) - w / 2;
+    text(s, x + 2, DC.B + 16, MONTHS[d.getUTCMonth()], { 'font-size': 11 });
+    if (!d.getUTCMonth()) text(s, x + 2, DC.B + 31, d.getUTCFullYear(), { 'font-weight': 800, fill: 'var(--ink)', 'font-size': 12 });
+  }
+  DC.cursor = el('g', {}, s);
+  el('rect', { x: DC.L, y: DC.T, width: DC.R - DC.L, height: DC.B - DC.T, fill: 'transparent', style: 'cursor:crosshair' }, s);
+}
+function updateDeltaCursor() {
+  const g = DC.cursor; g.innerHTML = '';
+  const x = YC.x(sel), v = deltaOf(sel);
+  el('line', { x1: x, x2: x, y1: DC.T, y2: DC.B, stroke: 'var(--ink)', 'stroke-width': 2 }, g);
+  const right = sel < DAYS * 0.8;
+  const m = Math.round(v * 10) / 10;
+  text(g, x + (right ? 8 : -8), DC.T + 14, (m > 0 ? '+' : '') + m.toLocaleString('nl-NL') + ' min', { 'text-anchor': right ? 'start' : 'end', 'font-weight': 800, fill: 'var(--ink)' });
+}
+
+/* ---------- orbit (top view) ---------- */
+const OR = { svg: $('orbit'), cx: 170, cy: 170, r: 118 };
+// Earth's heliocentric longitude is the sun's longitude + 180°. Screen angle: counter-clockwise, 0° to the right.
+OR.pos = lambda => { const a = (lambda + 180) * RAD; return [OR.cx + OR.r * Math.cos(a), OR.cy - OR.r * Math.sin(a)]; };
+function drawOrbit() {
+  const s = OR.svg; s.innerHTML = '';
+  const defs = el('defs', {}, s);
+  const g = el('radialGradient', { id: 'sunGlow' }, defs);
+  el('stop', { offset: '0%', 'stop-color': '#FFF4C2' }, g);
+  el('stop', { offset: '45%', 'stop-color': '#F2A900' }, g);
+  el('stop', { offset: '100%', 'stop-color': '#F2A900', 'stop-opacity': 0 }, g);
+  el('circle', { cx: OR.cx, cy: OR.cy, r: OR.r, fill: 'none', stroke: 'var(--line)', 'stroke-width': 2, 'stroke-dasharray': '4 5' }, s);
+  el('circle', { cx: OR.cx, cy: OR.cy, r: 44, fill: 'url(#sunGlow)' }, s);
+  el('circle', { cx: OR.cx, cy: OR.cy, r: 20, fill: '#F7B500' }, s);
+  text(s, OR.cx, OR.cy + 4, 'zon', { 'text-anchor': 'middle', 'font-weight': 800, fill: '#5a3d00', 'font-size': 12 });
+  for (const [lam, str] of [[90, 'juni: zomer'], [270, 'december: winter'], [0, 'maart'], [180, 'september']]) {
+    const a = (lam + 180) * RAD, rr = OR.r - 38;
+    text(s, OR.cx + rr * Math.cos(a), OR.cy - rr * Math.sin(a) + 4, str, { 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700 });
+  }
+  OR.earth = el('g', {}, s);
+  el('circle', { cx: OR.cx, cy: OR.cy, r: OR.r + 22, fill: 'transparent', style: 'cursor:pointer' }, s);
+}
+function updateOrbit() {
+  const g = OR.earth; g.innerHTML = '';
+  const lam = days[sel].lambda;
+  const [x, y] = OR.pos(lam);
+  const er = 15;
+  // lit half faces the sun
+  const toSun = Math.atan2(OR.cy - y, OR.cx - x);
+  el('circle', { cx: x, cy: y, r: er, fill: 'var(--night)' }, g);
+  const a1 = toSun - Math.PI / 2, a2 = toSun + Math.PI / 2;
+  el('path', { d: `M${x + er * Math.cos(a1)} ${y + er * Math.sin(a1)} A${er} ${er} 0 0 1 ${x + er * Math.cos(a2)} ${y + er * Math.sin(a2)} Z`, fill: 'var(--earth)' }, g);
+  el('circle', { cx: x, cy: y, r: er, fill: 'none', stroke: 'var(--ink)', 'stroke-opacity': .3 }, g);
+  // the north pole always leans towards screen-up (where the sun is in June)
+  el('line', { x1: x, y1: y + er + 2, x2: x, y2: y - er - 12, stroke: 'var(--ink)', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
+  el('circle', { cx: x, cy: y - er * 0.4, r: 3.2, fill: '#E5484D', stroke: '#fff', 'stroke-width': 1 }, g);
+  text(g, x + 6, y - er - 6, 'N', { 'font-weight': 800, fill: 'var(--ink)', 'font-size': 12 });
+}
+function orbitPick(evt) {
+  const p = svgPoint(OR.svg, evt);
+  const lam = ((Math.atan2(OR.cy - p.y, p.x - OR.cx) * DEG - 180) % 360 + 360) % 360;
+  const year = new Date(days[sel].ms).getUTCFullYear();
+  let best = sel, bestD = 1e9;
+  for (let i = 0; i < DAYS; i++) {
+    if (new Date(days[i].ms).getUTCFullYear() !== year) continue;
+    const d = Math.abs(((days[i].lambda - lam + 540) % 360) - 180);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  select(best);
+}
+
+/* ---------- side view of the earth ---------- */
+const SV = { svg: $('side'), cx: 185, cy: 172, r: 104, elev: 18 * RAD };
+// 3D: sun lies towards -x, north pole leans towards the sun by the declination. Viewer slightly above the orbit plane.
+SV.proj = p => [SV.cx + SV.r * p[0], SV.cy - SV.r * (p[1] * Math.sin(SV.elev) + p[2] * Math.cos(SV.elev))];
+SV.front = p => -p[1] * Math.cos(SV.elev) + p[2] * Math.sin(SV.elev) > -1e-9;
+function circlePoint(decl, lat, theta) {
+  const sd = Math.sin(decl * RAD), cd = Math.cos(decl * RAD), sl = Math.sin(lat * RAD), cl = Math.cos(lat * RAD);
+  const a = [-sd, 0, cd], u = [cd, 0, sd];
+  return [a[0] * sl + cl * Math.cos(theta) * u[0], cl * Math.sin(theta), a[2] * sl + cl * Math.cos(theta) * u[2]];
+}
+function drawLatitude(g, decl, lat, styleFn) {
+  const N = 180;
+  let prev = null, d = '', cur = null;
+  const flush = () => { if (d) el('path', { d, fill: 'none', ...styleFn(cur) }, g); d = ''; };
+  for (let k = 0; k <= N; k++) {
+    const p = circlePoint(decl, lat, k / N * 2 * Math.PI);
+    const key = (SV.front(p) ? 'f' : 'b') + (p[0] < 0 ? 'l' : 'd');
+    const [x, y] = SV.proj(p);
+    if (key !== cur) { if (prev) d += 'L' + x.toFixed(1) + ' ' + y.toFixed(1); flush(); cur = key; d = 'M' + (prev ? prev : [x, y]).map(v => v.toFixed(1)).join(' '); }
+    d += 'L' + x.toFixed(1) + ' ' + y.toFixed(1);
+    prev = [x, y];
+  }
+  flush();
+}
+function drawSide() {
+  const s = SV.svg; s.innerHTML = '';
+  // sun rays from the left
+  for (let k = -3; k <= 3; k++) {
+    const y = SV.cy + k * 30;
+    el('line', { x1: 8, x2: 60, y1: y, y2: y, stroke: 'var(--sun)', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, s);
+    el('path', { d: `M60 ${y - 5} L70 ${y} L60 ${y + 5} Z`, fill: 'var(--sun)' }, s);
+  }
+  text(s, 10, 30, 'zonlicht', { 'font-weight': 800, fill: 'var(--sun)' });
+  SV.layer = el('g', {}, s);
+}
+function updateSide() {
+  const g = SV.layer; g.innerHTML = '';
+  const d = days[sel], decl = d.decl, { cx, cy, r } = SV;
+  // day half (left) and night half (right)
+  el('path', { d: `M${cx} ${cy - r} A${r} ${r} 0 0 0 ${cx} ${cy + r} Z`, fill: 'var(--earth)' }, g);
+  el('path', { d: `M${cx} ${cy - r} A${r} ${r} 0 0 1 ${cx} ${cy + r} Z`, fill: 'var(--night)' }, g);
+  el('circle', { cx, cy, r, fill: 'none', stroke: 'var(--ink)', 'stroke-opacity': .25 }, g);
+  text(g, cx - r - 4, cy + r + 6, 'dag', { 'text-anchor': 'middle', 'font-weight': 800 });
+  text(g, cx + r + 4, cy + r + 6, 'nacht', { 'text-anchor': 'middle', 'font-weight': 800 });
+  // equator
+  drawLatitude(g, decl, 0, k => ({ stroke: '#fff', 'stroke-opacity': k[0] === 'f' ? .35 : .12, 'stroke-width': 1, 'stroke-dasharray': k[0] === 'f' ? '' : '2 4' }));
+  // Amsterdam's daily path
+  drawLatitude(g, decl, LAT, k => ({ stroke: k[1] === 'l' ? 'var(--day)' : '#7C8DB5', 'stroke-width': k[0] === 'f' ? 4 : 2, 'stroke-opacity': k[0] === 'f' ? 1 : .55, 'stroke-dasharray': k[0] === 'f' ? '' : '3 4', 'stroke-linecap': 'round' }));
+  // axis
+  const top = SV.proj([-Math.sin(decl * RAD) * 1.32, 0, Math.cos(decl * RAD) * 1.32]);
+  const bot = SV.proj([Math.sin(decl * RAD) * 1.32, 0, -Math.cos(decl * RAD) * 1.32]);
+  el('line', { x1: bot[0], y1: bot[1], x2: top[0], y2: top[1], stroke: 'var(--ink)', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
+  text(g, top[0], top[1] - 8, 'noordpool', { 'text-anchor': 'middle', 'font-weight': 800, fill: 'var(--ink)', 'font-size': 12 });
+  // Amsterdam dot at the current clock time: theta = 180° + solar hour angle
+  const ms = d.ms + (clockMin - d.off) * 6e4;
+  const H = altAz(ms).H;
+  const p = circlePoint(decl, LAT, (180 + H) * RAD);
+  const [x, y] = SV.proj(p);
+  const front = SV.front(p);
+  el('circle', { cx: x, cy: y, r: front ? 7 : 5, fill: '#E5484D', stroke: '#fff', 'stroke-width': 2, opacity: front ? 1 : .55 }, g);
+  text(g, x + 10, y - 8, 'Amsterdam', { 'font-weight': 800, fill: '#fff', 'font-size': 12, 'paint-order': 'stroke', stroke: 'rgba(0,0,0,.45)', 'stroke-width': 3, opacity: front ? 1 : .6 });
+  const pct = Math.round(d.len / 1440 * 100);
+  $('sideText').textContent = `Op ${dateText(sel, false)} ligt ${pct}% van het rondje in de zon: ${dur(d.len)} licht.`
+    + (decl > 2 ? ' De noordpool leunt naar de zon toe.' : decl < -2 ? ' De noordpool leunt van de zon af.' : ' De aarde leunt nu niet naar de zon en niet ervan af: dag en nacht duren ongeveer even lang.');
+}
+
+/* ---------- sky view ---------- */
+const SK = { svg: $('sky'), L: 10, R: 330, T: 40, H0: 250, azMin: 30, azMax: 330, altMax: 66 };
+SK.x = az => SK.L + (az - SK.azMin) / (SK.azMax - SK.azMin) * (SK.R - SK.L);
+SK.y = alt => SK.H0 - alt / SK.altMax * (SK.H0 - SK.T);
+function dayArc(i) {
+  const d = days[i];
+  let path = '';
+  for (let m = d.rise - 4; m <= d.set + 4; m += 4) {
+    const a = altAz(d.ms + (m - d.off) * 6e4);
+    path += (path ? 'L' : 'M') + SK.x(a.az).toFixed(1) + ' ' + SK.y(Math.max(a.alt, -1)).toFixed(1);
+  }
+  return path;
+}
+function drawSky() {
+  const s = SK.svg; s.innerHTML = '';
+  SK.bg = el('rect', { x: 0, y: 0, width: 340, height: SK.H0, rx: 12 }, s);
+  el('rect', { x: 0, y: SK.H0, width: 340, height: 340 - SK.H0, fill: 'var(--land)', rx: 12 }, s);
+  el('rect', { x: 0, y: SK.H0, width: 340, height: 14, fill: 'var(--land)' }, s);
+  SK.layer = el('g', {}, s);
+  // a little Dutch skyline
+  const hs = [[14, 20, 10], [34, 14, 16], [290, 16, 14], [306, 22, 9]];
+  for (const [x, w, h] of hs) el('path', { d: `M${x} ${SK.H0} V${SK.H0 - h} L${x + w / 2} ${SK.H0 - h - 10} L${x + w} ${SK.H0 - h} V${SK.H0} Z`, fill: '#2F6B45' }, s);
+  for (const [az, lab] of [[45, 'NO'], [90, 'oost'], [135, 'ZO'], [180, 'zuid'], [225, 'ZW'], [270, 'west'], [315, 'NW']]) {
+    const x = SK.x(az);
+    el('line', { x1: x, x2: x, y1: SK.H0, y2: SK.H0 + 6, stroke: '#fff' }, s);
+    text(s, x, SK.H0 + 24, lab, { 'text-anchor': 'middle', fill: '#fff', 'font-weight': 800, 'font-size': 12 });
+  }
+  const jun = markers.find(m => m.deg === 90), dec = markers.find(m => m.deg === 270);
+  SK.refs = [jun && dayArc(jun.i), dec && dayArc(dec.i)].filter(Boolean);
+}
+function updateSky() {
+  const g = SK.layer; g.innerHTML = '';
+  const d = days[sel];
+  const now = altAz(d.ms + (clockMin - d.off) * 6e4);
+  const light = Math.max(0, Math.min(1, (now.alt + 8) / 14));
+  SK.bg.setAttribute('fill', light > .5 ? 'var(--sky)' : 'var(--sky-night)');
+  SK.bg.setAttribute('opacity', 1);
+  if (light <= .5) for (let k = 0; k < 26; k++) el('circle', { cx: (k * 97) % 330 + 5, cy: (k * 53) % 200 + 12, r: k % 3 ? 1 : 1.6, fill: '#fff', opacity: .7 }, g);
+  for (const p of SK.refs) el('path', { d: p, fill: 'none', stroke: '#fff', 'stroke-opacity': .55, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, g);
+  el('path', { d: dayArc(sel), fill: 'none', stroke: 'var(--sun)', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, g);
+  // sunrise and sunset directions
+  const r = altAz(d.ms + (d.rise - d.off) * 6e4), st = altAz(d.ms + (d.set - d.off) * 6e4);
+  text(g, SK.x(r.az), SK.H0 + 46, '↑ ' + hhmm(d.rise), { 'text-anchor': 'middle', fill: '#fff', 'font-weight': 800, 'font-size': 12, 'paint-order': 'stroke', stroke: 'rgba(0,0,0,.35)', 'stroke-width': 3 });
+  text(g, SK.x(st.az), SK.H0 + 46, hhmm(d.set) + ' ↓', { 'text-anchor': 'middle', fill: '#fff', 'font-weight': 800, 'font-size': 12, 'paint-order': 'stroke', stroke: 'rgba(0,0,0,.35)', 'stroke-width': 3 });
+  if (now.alt > -1 && now.az > SK.azMin && now.az < SK.azMax) {
+    const x = SK.x(now.az), y = SK.y(now.alt);
+    el('circle', { cx: x, cy: y, r: 20, fill: '#FFE07A', opacity: .45 }, g);
+    el('circle', { cx: x, cy: y, r: 11, fill: '#F7B500', stroke: '#fff', 'stroke-width': 2 }, g);
+  } else {
+    text(g, 170, 120, 'De zon is onder 🌙', { 'text-anchor': 'middle', fill: '#fff', 'font-weight': 800, 'font-size': 16 });
+  }
+  const dir = az => az < 67.5 ? 'noordoosten' : az < 112.5 ? 'oosten' : az < 157.5 ? 'zuidoosten' : az < 202.5 ? 'zuiden' : az < 247.5 ? 'zuidwesten' : az < 292.5 ? 'westen' : 'noordwesten';
+  $('skyText').textContent = `De zon komt op in het ${dir(r.az)} en gaat onder in het ${dir(st.az)}. Om ${hhmm(d.noon)} staat hij het hoogst: ${Math.round(d.alt)} graden.`;
+}
+
+/* ---------- facts ---------- */
+function drawFacts() {
+  const box = $('facts'); box.innerHTML = '';
+  const year = i => new Date(days[i].ms).getUTCFullYear();
+  const pick = (cmp, inYear, key) => { let b = -1; for (let i = 0; i < DAYS; i++) if (year(i) === inYear && (b < 0 || cmp(days[i][key], days[b][key]))) b = i; return b; };
+  const y = todayIdx >= 365 ? 2027 : 2026;
+  const lo = (a, b) => a < b - 1e-6, hi = (a, b) => a > b + 1e-6;
+  const winterSet = (() => { let b = -1; for (let i = 0; i < DAYS; i++) if (year(i) === y && new Date(days[i].ms).getUTCMonth() >= 10 && (b < 0 || days[i].set < days[b].set - 1e-6)) b = i; return b; })();
+  const winterRise = (() => { let b = -1; for (let i = 0; i < DAYS; i++) if (year(i) === y && new Date(days[i].ms).getUTCMonth() >= 10 && (b < 0 || days[i].rise > days[b].rise + 1e-6)) b = i; return b; })();
+  const longest = pick(hi, y, 'len'), shortest = pick(lo, y, 'len');
+  const facts = [
+    [longest, `Langste dag van ${y}`, `${dur(days[longest].len)} licht, op ${dateText(longest, false)}.`],
+    [shortest, `Kortste dag van ${y}`, `Maar ${dur(days[shortest].len)} licht, op ${dateText(shortest, false)}. Dat is ${dur(days[longest].len - days[shortest].len)} minder dan in de zomer!`],
+    [pick(lo, y, 'rise'), `Vroegste zonsopkomst`, `Om ${hhmm(days[pick(lo, y, 'rise')].rise)} op ${dateText(pick(lo, y, 'rise'), false)}. Ben jij dan al wakker?`],
+    [pick(hi, y, 'set'), `Laatste zonsondergang`, `Pas om ${hhmm(days[pick(hi, y, 'set')].set)} op ${dateText(pick(hi, y, 'set'), false)}.`],
+    [winterSet, `Raadsel: vroegste zonsondergang`, `Niet op de kortste dag, maar al op ${dateText(winterSet, false)} (${hhmm(days[winterSet].set)}). Na die dag gaat de zon 's avonds alweer later onder.`],
+    [winterRise, `En de laatste zonsopkomst…`, `…is pas op ${dateText(winterRise, false)} (${hhmm(days[winterRise].rise)}). Dat komt doordat de aarde in de winter iets sneller om de zon gaat, waardoor "12 uur 's middags volgens de zon" elke dag een beetje later valt.`],
+  ];
+  for (const [i, title, body] of facts) {
+    const f = document.createElement('div');
+    f.className = 'fact'; f.tabIndex = 0;
+    f.innerHTML = `<div class="big"></div><div class="sub"></div>`;
+    f.children[0].textContent = title; f.children[1].textContent = body;
+    f.onclick = () => { select(i); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    f.onkeydown = e => { if (e.key === 'Enter') f.onclick(); };
+    box.appendChild(f);
+  }
+}
+
+/* ---------- update ---------- */
+function updateStats() {
+  const d = days[sel], p = days[Math.max(0, sel - 1)];
+  $('dateLabel').textContent = dateText(sel);
+  $('daySlider').value = sel;
+  $('sRise').textContent = hhmm(d.rise);
+  $('sSet').textContent = hhmm(d.set);
+  $('sLen').textContent = dur(d.len);
+  $('sNoon').textContent = hhmm(d.noon);
+  $('sAlt').textContent = Math.round(d.alt) + ' graden boven de horizon';
+  if (sel === 0) { for (const id of ['sRiseDelta', 'sSetDelta', 'sLenDelta']) $(id).textContent = ''; return; }
+  const jump = d.off !== p.off;
+  $('sRiseDelta').textContent = jump ? `klok ${d.off > p.off ? 'vooruit' : 'terug'}: zomertijd ${d.off > p.off ? 'begint' : 'stopt'}!` : deltaText(d.rise - p.rise, 'later', 'eerder');
+  $('sSetDelta').textContent = jump ? `klok ${d.off > p.off ? 'vooruit' : 'terug'}` : deltaText(d.set - p.set, 'later', 'eerder');
+  const dl = Math.round(d.len - p.len);
+  const s = $('sLenDelta');
+  s.textContent = dl === 0 ? 'net zo lang als gisteren' : Math.abs(dl) + ' min ' + (dl > 0 ? 'langer' : 'korter') + ' dan gisteren';
+  s.className = 'sub ' + (dl > 0 ? 'up' : dl < 0 ? 'down' : '');
+}
+function updateClock() {
+  $('clockLabel').textContent = hhmm(clockMin);
+  $('clock').value = Math.round(clockMin);
+  updateSide(); updateSky();
+}
+function select(i) {
+  sel = Math.max(0, Math.min(DAYS - 1, i));
+  updateStats(); updateYearCursor(); updateDeltaCursor(); updateOrbit(); updateSide(); updateSky();
+}
+
+/* ---------- wiring ---------- */
+function chartPicker(svg) {
+  let down = false;
+  const pick = e => { const p = svgPoint(svg, e); select(Math.floor((p.x - YC.L) / (YC.R - YC.L) * DAYS)); };
+  svg.addEventListener('pointerdown', e => { down = true; stopPlay(); pick(e); });
+  svg.addEventListener('pointermove', e => { if (down || e.pointerType === 'mouse' && !playing) pick(e); });
+  window.addEventListener('pointerup', () => down = false);
+}
+chartPicker(YC.svg); chartPicker(DC.svg);
+OR.svg.addEventListener('pointerdown', e => { stopPlay(); orbitPick(e); });
+$('prev').onclick = () => { stopPlay(); select(sel - 1); };
+$('next').onclick = () => { stopPlay(); select(sel + 1); };
+$('daySlider').oninput = e => { stopPlay(); select(+e.target.value); };
+$('today').onclick = () => { stopPlay(); select(todayIdx); };
+function stopPlay() { playing = false; $('play').textContent = '▶ Speel het jaar af'; }
+$('play').onclick = () => {
+  if (playing) return stopPlay();
+  playing = true; $('play').textContent = '⏸ Stop';
+  if (sel >= DAYS - 1) select(0);
+};
+
+let last = performance.now(), dayAcc = 0;
+function tick(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (clockRunning && !playing) { clockMin = (clockMin + dt * 120) % 1440; updateClock(); }
+  if (playing) {
+    dayAcc += dt * 30; // days per second
+    if (dayAcc >= 1) {
+      const n = Math.floor(dayAcc); dayAcc -= n;
+      if (sel + n >= DAYS - 1) { select(DAYS - 1); stopPlay(); } else select(sel + n);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+$('clockPlay').onclick = () => {
+  clockRunning = !clockRunning;
+  $('clockPlay').textContent = clockRunning ? '⏸ Klok stilzetten' : '▶ Klok laten lopen';
+};
+$('clock').oninput = e => { clockMin = +e.target.value; clockRunning = false; $('clockPlay').textContent = '▶ Klok laten lopen'; updateClock(); };
+
+drawYearChart(); drawDeltaChart(); drawOrbit(); drawSide(); drawSky(); drawFacts();
+select(todayIdx >= 0 && todayIdx < DAYS ? todayIdx : 0);
+updateClock();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
