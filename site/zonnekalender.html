@@ -290,19 +290,25 @@ const $ = id => document.getElementById(id);
 const YC = { svg: $('yearChart'), L: 46, R: 990, T: 26, B: 400 };
 YC.x = i => YC.L + (i + 0.5) * (YC.R - YC.L) / DAYS;
 YC.y = m => YC.T + m / 1440 * (YC.B - YC.T);
+// Points along one series; at a clock change the curve steps straight up or down at the day boundary.
+function seriesPoints(key) {
+  const pts = [];
+  for (let i = 0; i < DAYS; i++) {
+    if (i && days[i].off !== days[i - 1].off) {
+      const xb = (YC.x(i - 1) + YC.x(i)) / 2;
+      pts.push([xb, days[i - 1][key], 'end'], [xb, days[i][key], 'start']);
+    }
+    pts.push([YC.x(i), days[i][key]]);
+  }
+  return pts;
+}
+const fmt = ([x, m]) => x.toFixed(1) + ' ' + YC.y(m).toFixed(1);
 function bandPath(top, bottom) {
-  let d = '';
-  for (let i = 0; i < DAYS; i++) d += (i ? 'L' : 'M') + YC.x(i).toFixed(1) + ' ' + YC.y(days[i][top]).toFixed(1);
-  for (let i = DAYS - 1; i >= 0; i--) d += 'L' + YC.x(i).toFixed(1) + ' ' + YC.y(days[i][bottom]).toFixed(1);
-  return d + 'Z';
+  return 'M' + seriesPoints(top).map(fmt).join('L') + 'L' + seriesPoints(bottom).reverse().map(fmt).join('L') + 'Z';
 }
 function linePath(key) {
-  let d = '';
-  for (let i = 0; i < DAYS; i++) {
-    const jump = i && days[i].off !== days[i - 1].off;
-    d += (i && !jump ? 'L' : 'M') + YC.x(i).toFixed(1) + ' ' + YC.y(days[i][key]).toFixed(1);
-  }
-  return d;
+  // break the line at clock changes so the jump is visible as a gap
+  return seriesPoints(key).map((p, k) => (k && p[2] !== 'start' ? 'L' : 'M') + fmt(p)).join('');
 }
 function drawYearChart() {
   const s = YC.svg; s.innerHTML = '';
@@ -407,7 +413,7 @@ function drawOrbit() {
     text(s, OR.cx + rr * Math.cos(a), OR.cy - rr * Math.sin(a) + 4, str, { 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700 });
   }
   OR.earth = el('g', {}, s);
-  el('circle', { cx: OR.cx, cy: OR.cy, r: OR.r + 22, fill: 'transparent', style: 'cursor:pointer' }, s);
+  el('circle', { cx: OR.cx, cy: OR.cy, r: OR.r + 22, fill: 'transparent', style: 'cursor:grab' }, s);
 }
 function updateOrbit() {
   const g = OR.earth; g.innerHTML = '';
@@ -428,10 +434,9 @@ function updateOrbit() {
 function orbitPick(evt) {
   const p = svgPoint(OR.svg, evt);
   const lam = ((Math.atan2(OR.cy - p.y, p.x - OR.cx) * DEG - 180) % 360 + 360) % 360;
-  const year = new Date(days[sel].ms).getUTCFullYear();
+  // Search half a year either side of the current day, so dragging past New Year moves on to the next year.
   let best = sel, bestD = 1e9;
-  for (let i = 0; i < DAYS; i++) {
-    if (new Date(days[i].ms).getUTCFullYear() !== year) continue;
+  for (let i = Math.max(0, sel - 182); i <= Math.min(DAYS - 1, sel + 182); i++) {
     const d = Math.abs(((days[i].lambda - lam + 540) % 360) - 180);
     if (d < bestD) { bestD = d; best = i; }
   }
@@ -626,7 +631,12 @@ function chartPicker(svg) {
   window.addEventListener('pointerup', () => down = false);
 }
 chartPicker(YC.svg); chartPicker(DC.svg);
-OR.svg.addEventListener('pointerdown', e => { stopPlay(); orbitPick(e); });
+let orbitDragging = false;
+OR.svg.style.touchAction = 'none';
+OR.svg.addEventListener('pointerdown', e => { stopPlay(); orbitDragging = true; OR.svg.setPointerCapture(e.pointerId); orbitPick(e); });
+OR.svg.addEventListener('pointermove', e => { if (orbitDragging) orbitPick(e); });
+OR.svg.addEventListener('pointerup', () => orbitDragging = false);
+OR.svg.addEventListener('pointercancel', () => orbitDragging = false);
 $('prev').onclick = () => { stopPlay(); select(sel - 1); };
 $('next').onclick = () => { stopPlay(); select(sel + 1); };
 $('daySlider').oninput = e => { stopPlay(); select(+e.target.value); };
