@@ -296,7 +296,7 @@ function seriesPoints(key) {
   for (let i = 0; i < DAYS; i++) {
     if (i && days[i].off !== days[i - 1].off) {
       const xb = (YC.x(i - 1) + YC.x(i)) / 2;
-      pts.push([xb, days[i - 1][key], 'end'], [xb, days[i][key], 'start']);
+      pts.push([xb, days[i - 1][key]], [xb, days[i][key]]);
     }
     pts.push([YC.x(i), days[i][key]]);
   }
@@ -307,8 +307,7 @@ function bandPath(top, bottom) {
   return 'M' + seriesPoints(top).map(fmt).join('L') + 'L' + seriesPoints(bottom).reverse().map(fmt).join('L') + 'Z';
 }
 function linePath(key) {
-  // break the line at clock changes so the jump is visible as a gap
-  return seriesPoints(key).map((p, k) => (k && p[2] !== 'start' ? 'L' : 'M') + fmt(p)).join('');
+  return 'M' + seriesPoints(key).map(fmt).join('L');
 }
 function drawYearChart() {
   const s = YC.svg; s.innerHTML = '';
