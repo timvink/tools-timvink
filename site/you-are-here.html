@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>You Are Here — The Milky Way, and us.</title>
+<meta name="description" content="The Milky Way, and us. An artistic real-time portrait of our galaxy with the Sun marked.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+	html, body { margin: 0; height: 100%; overflow: hidden; background: #060504; color: #fff; }
+	body {
+		font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+		-webkit-font-smoothing: antialiased;
+		user-select: none; -webkit-user-select: none;
+	}
+	canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+
+	/* ---------- marker ---------- */
+	#marker { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; transition: opacity .6s ease; }
+	#ring, #ring::after {
+		position: absolute; left: -4px; top: -4px; width: 6px; height: 6px;
+		border: 1px solid #fff; border-radius: 50%; box-sizing: border-box;
+	}
+	#ring { box-shadow: 0 0 5px rgba(255,255,255,.6); }
+	#ring::after { content: ''; left: -1px; top: -1px; animation: pulse 3s ease-out infinite; }
+	@keyframes pulse {
+		0% { transform: scale(1); opacity: .9; }
+		60%, 100% { transform: scale(3.2); opacity: 0; }
+	}
+	#flip { position: absolute; left: 0; top: 0; }
+	#arrow { position: absolute; left: 0; top: 0; width: 62px; height: 72px; overflow: visible; transform-origin: 10px 10px; filter: drop-shadow(0 0 6px #000a); }
+	#arrow path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+	#label { position: absolute; white-space: nowrap; transform-origin: 30% 0; transform: scale(0); opacity: 0; }
+	.title-lines {
+		font-weight: 700; text-transform: uppercase; line-height: .86; letter-spacing: .01em;
+		font-size: clamp(28px, 7vw, 64px); text-shadow: 0 0 12px #000a;
+	}
+	.title-lines .big { display: block; font-size: 1.35em; }
+	#info {
+		margin-top: .9em; font-weight: 500; font-size: 12px; letter-spacing: .14em;
+		white-space: normal; line-height: 1.6; width: max-content;
+		color: rgba(255,255,255,.6); text-shadow: 0 0 8px #000;
+	}
+	#info span { white-space: nowrap; }
+	@media (max-width: 359px) { #info { display: none; } }
+	#marker.show #arrow path { transition: stroke-dashoffset .6s cubic-bezier(.5,0,.3,1); stroke-dashoffset: 0; }
+	#marker.show #arrow path.h1 { transition-delay: .45s; transition-duration: .18s; }
+	#marker.show #arrow path.h2 { transition-delay: .55s; transition-duration: .18s; }
+	#marker.show #label { transition: transform .5s cubic-bezier(.34,1.7,.6,1) .7s, opacity .2s ease .7s; transform: scale(1); opacity: 1; }
+	#marker.instant * { transition: none !important; }
+	@media (prefers-reduced-motion: reduce) { #ring::after { animation: none; opacity: 0; } }
+
+	/* ---------- chrome ---------- */
+	.chrome { transition: opacity 1.2s ease; }
+	body.idle .chrome { opacity: 0; pointer-events: none; }
+	#top {
+		position: fixed; top: max(16px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left));
+		font-variant: small-caps; text-transform: lowercase; letter-spacing: .12em; opacity: .5;
+		font-size: 15px; line-height: 1.35;
+	}
+	#top a { color: #fff; text-decoration: none; }
+	#top a:hover { text-decoration: underline; }
+	#top .sub { font-weight: 300; }
+	#buttons {
+		position: fixed; left: 50%; transform: translateX(-50%);
+		bottom: max(18px, env(safe-area-inset-bottom)); display: flex; gap: 10px;
+	}
+	#buttons button {
+		font: 500 13px/1 'Barlow Semi Condensed', sans-serif; letter-spacing: .14em; text-transform: uppercase;
+		color: rgba(255,255,255,.75); background: rgba(6,5,4,.25); border: 1px solid rgba(255,255,255,.28);
+		border-radius: 999px; padding: 10px 16px; cursor: pointer; backdrop-filter: blur(2px); white-space: nowrap;
+		transition: border-color .2s, color .2s, background .2s;
+	}
+	#buttons button:hover, #buttons button:focus-visible { color: #fff; border-color: rgba(255,255,255,.6); outline: none; }
+	#buttons button[aria-pressed="true"] { background: rgba(255,255,255,.12); color: #fff; }
+	#nogl { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 2em; opacity: .7; }
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="Interactive 3D view of the Milky Way. Drag to orbit, pinch or scroll to zoom."></canvas>
+
+<div id="marker" aria-hidden="true">
+	<div id="ring"></div>
+	<div id="flip">
+		<svg id="arrow" viewBox="0 0 62 72">
+			<path pathLength="1" d="M40 66 C 43 55, 41 44, 35 34 S 20 15, 10 10"/>
+			<path class="h1" pathLength="1" d="M10 10 L 23.5 8.5"/>
+			<path class="h2" pathLength="1" d="M10 10 L 12.5 23"/>
+		</svg>
+		<div id="label">
+			<div class="title-lines">You are<span class="big">here!</span></div>
+			<div id="info"><span>26,000 LY FROM THE CENTRE</span> · <span>230 KM/S</span> · <span>ONE LAP ≈ 230 MYR</span></div>
+		</div>
+	</div>
+</div>
+
+<div id="top" class="chrome">
+	<a href="index.html">&larr; tools</a><br>
+	<span>You Are Here</span> &middot; <span class="sub">The Milky Way, and us.</span>
+</div>
+<div id="buttons" class="chrome">
+	<button id="btn-fly" type="button">Fly home</button>
+	<button id="btn-names" type="button" aria-pressed="false">Arm names</button>
+</div>
+<div id="nogl">This needs WebGL to draw the galaxy.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------- params
+const Q = new URLSearchParams(location.search);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SKIP_INTRO = REDUCED || Q.has('skipintro');
+const MOBILE = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+const TAU = Math.PI * 2;
+const DEG = Math.PI / 180;
+
+// Galaxy layout (galaxy-plane coords, disc radius R = 1 ≈ 50,000 ly)
+const SUN_R = 0.52;
+const SUN_TH = 0.85;                 // between two main arms
+const BAR_TH = SUN_TH - 27 * DEG;    // bar ~27° from Sun–centre line
+const POSTER_TILT = 22 * DEG;
+const BAND_TILT = 78 * DEG;
+const SPIN = -TAU / 300;             // rigid clockwise, 1 turn / 5 min
+
+// seeded PRNG: identical galaxy every load
+function mulberry32(a) {
+	return () => {
+		a |= 0; a = a + 0x6D2B79F5 | 0;
+		let t = Math.imul(a ^ a >>> 15, 1 | a);
+		t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+		return ((t ^ t >>> 14) >>> 0) / 4294967296;
+	};
+}
+const rand = mulberry32(20261206);
+const gauss = () => { let u = 0; while (u === 0) u = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * rand()); };
+const hex = h => new THREE.Color(h);
+
+// ---------------------------------------------------------------- renderer
+const canvas = document.getElementById('gl');
+let renderer;
+try {
+	renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+} catch (e) {
+	document.getElementById('nogl').style.display = 'flex';
+	return;
+}
+const DPR = Math.min(devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
+renderer.setClearColor(0x060504, 1);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.005, 300);
+const galaxy = new THREE.Group();      // everything that rotates with the disc
+scene.add(galaxy);
+
+// galaxy-plane (x, y) + height h  ->  group-local 3D (y is up / disc normal)
+const G = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
+
+// ---------------------------------------------------------------- shared GLSL field
+// The same field drives the painted disc and (baked once to a texture) the CPU star sampling.
+const FIELD_GLSL = `
+const float TAU = 6.2831853;
+const float SUN_R = ${SUN_R.toFixed(4)};
+const float SUN_TH = ${SUN_TH.toFixed(4)};
+const float BAR_TH = ${BAR_TH.toFixed(4)};
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1, 0)), u.x),
+	           mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) {
+	float s = 0.0, a = 0.5;
+	mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+	for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = m * p + 7.31; a *= 0.5; }
+	return s / 0.96875;
+}
+// band-limited fbm: octaves above ~Nyquist fade to their mean (fp = pixel footprint in noise units)
+float gPix;   // pixel footprint in galaxy units, set by main() via derivatives
+float fbmL(vec2 p, float fp) {
+	float s = 0.0, a = 0.5;
+	mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+	for (int i = 0; i < 5; i++) {
+		float k = 1.0 - smoothstep(0.25, 0.5, fp);
+		s += a * mix(0.5, vnoise(p), k);
+		p = m * p + 7.31; fp *= 2.0; a *= 0.5;
+	}
+	return s / 0.96875;
+}
+float wrapA(float a) { return mod(a + 3.14159265, TAU) - 3.14159265; }
+
+// fbm in orthogonal log-spiral coords (u constant along an arm, v along it); seam at th = ±pi blended.
+// k = along-arm rate: 4.33 is isotropic, smaller values elongate features along the arm.
+float spiralFbm1(float th, float lr, float scale, float k, float off, float fp) {
+	return fbmL(vec2((th - lr / 0.23087) * scale, (th + lr * 0.23087) * scale * k) + off, fp);
+}
+float spiralFbm(float th, float lr, float scale, float k, float off) {
+	float th2 = th < 0.0 ? th + TAU : th;
+	float w = smoothstep(1.6, 2.9, abs(th));
+	float fp = gPix * scale * 4.44 / max(exp(lr) * 0.12, 0.02);   // across-arm rate is the fastest
+	return mix(spiralFbm1(th, lr, scale, k, off, fp), spiralFbm1(th2, lr, scale, k, off, fp), w);
+}
+// polar fbm for the inner disc: tangentially elongated wisps, seam blended like spiralFbm
+float polarFbm(float r, float th, float scale) {
+	float th2 = th < 0.0 ? th + TAU : th;
+	float w = smoothstep(1.6, 2.9, abs(th));
+	float fp = gPix * scale * 2.2;
+	return mix(fbmL(vec2(r * scale * 2.2, th * scale * 0.3), fp), fbmL(vec2(r * scale * 2.2, th2 * scale * 0.3), fp), w);
+}
+
+// x: stellar/arm density 0..1, y: dust 0..1, z: main-arm crest, w: Orion Spur
+vec4 galaxyField(vec2 p) {
+	float r = length(p);
+	float th = atan(p.y, p.x);
+	float lr = log(max(r, 0.035) / 0.12);
+	float n3 = fbm(p * 3.0);
+	float n6 = fbm(p * 6.0 + 5.1);
+	float phi1 = th - lr / 0.23087;                 // 13° pitch, 4 arms
+	float phi2 = th - lr / 0.36397 + 2.2;           // 20° pitch, 2 arms
+	float ph1 = 1.6 * n3 + 0.9 * n6;
+	float a1 = pow(0.5 + 0.5 * cos(4.0 * phi1 + ph1), 2.5);
+	float a2 = pow(0.5 + 0.5 * cos(2.0 * phi2 + 1.6 * fbm(p * 3.0 + vec2(17.3, -9.1))), 2.5);
+	float arms = 0.6 * a1 + 0.4 * a2;
+	float f9 = 0.5 * fbm(p * 9.0) + 0.5 * fbmL(p * 24.0 + 3.3, gPix * 24.0);
+	float flocc = smoothstep(0.3, 0.72, f9);
+	// Orion Spur: short hand-placed arc through the Sun
+	float dth = wrapA(th - SUN_TH);
+	float spurR = SUN_R * exp(dth * 0.32);
+	float spur = exp(-pow((r - spurR) / 0.03, 2.0)) * exp(-pow(dth / 0.3, 2.0));
+	float contrast = smoothstep(0.15, 0.5, r);
+	float dens = clamp((mix(0.45 + 0.25 * arms, arms, contrast) + 0.75 * spur) * (0.2 + 1.1 * flocc), 0.0, 1.0);
+
+	// dust: thin ridged filaments, strongest on the leading inner edge of the arms
+	float lane = pow(0.5 + 0.5 * cos(4.0 * phi1 + ph1 - 1.4), 3.0)
+	           + 0.5 * pow(0.5 + 0.5 * cos(2.0 * phi2 + 1.6 * n3 - 1.1), 4.0);
+	float fil = 1.0 - abs(2.0 * spiralFbm(th, lr, 7.0, 1.4, 1.7) - 1.0);   // ridged lanes
+	// blobby flecks: spiral-aligned outside, plain Cartesian near the centre (where log-polar is sub-pixel)
+	float fleck = mix(polarFbm(r, th, 70.0), spiralFbm(th, lr, 12.0, 2.0, 4.2), smoothstep(0.3, 0.45, r));
+	float radial = smoothstep(0.07, 0.17, r) * (1.0 - smoothstep(0.5, 0.92, r));
+	float breakup = smoothstep(0.5, 0.7, fbmL(p * 14.0 + 2.0, gPix * 14.0));
+	float dust = lane * smoothstep(0.45, 0.85, fil) * breakup * radial * (0.3 + 0.9 * smoothstep(0.4, 0.62, fleck)) * (0.2 + 0.3 * contrast) * mix(1.0, 0.45, smoothstep(0.45, 0.8, r));
+	dust += smoothstep(0.56, 0.72, fleck) * smoothstep(0.3, 0.65, fbm(p * 6.0 + 9.0)) * radial * (0.25 + lane) * mix(1.4, 0.6, smoothstep(0.3, 0.75, r));
+	// two lanes hugging the bar
+	vec2 b = vec2(cos(BAR_TH), sin(BAR_TH));
+	float u = dot(p, b), v = dot(p, vec2(-b.y, b.x));
+	float barDust = 0.6 * exp(-pow((v - sign(u) * (0.06 + 0.5 * u * u)) / 0.016, 2.0)) * smoothstep(0.3, 0.12, abs(u)) * smoothstep(0.02, 0.06, abs(u));
+	dust += barDust * (0.4 + 0.6 * fil);
+	return vec4(dens, clamp(dust, 0.0, 1.0), a1 * flocc, spur);
+}
+`;
+
+// ---------------------------------------------------------------- bakes
+// Rotation is rigid, so the field and the painted disc never change in the galaxy frame:
+// render them once into textures over [-BAKE_EXT, BAKE_EXT]^2 (tiled, to keep each draw short).
+const BAKE_EXT = 1.15;
+function bake(n, fragMain, { mip = false, tiles = 1 } = {}) {
+	const rt = new THREE.WebGLRenderTarget(n, n, {
+		depthBuffer: false, magFilter: THREE.LinearFilter,
+		minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter,
+	});
+	rt.texture.generateMipmaps = false;
+	if (mip) rt.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+	const bakeScene = new THREE.Scene();
+	const bakeCam = new THREE.OrthographicCamera(-BAKE_EXT, BAKE_EXT, BAKE_EXT, -BAKE_EXT, -1, 1);
+	const mat = new THREE.ShaderMaterial({
+		vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+		fragmentShader: `precision highp float;\nvarying vec2 vP;\n${FIELD_GLSL}\n${fragMain}`,
+		blending: THREE.NoBlending, depthTest: false, depthWrite: false,
+	});
+	const quad = new THREE.Mesh(new THREE.PlaneGeometry(2 * BAKE_EXT, 2 * BAKE_EXT), mat);
+	bakeScene.add(quad);
+	const t = n / tiles;
+	rt.scissorTest = true;
+	for (let j = 0; j < tiles; j++) for (let i = 0; i < tiles; i++) {
+		rt.texture.generateMipmaps = mip && i === tiles - 1 && j === tiles - 1;   // once, after the last tile
+		rt.scissor.set(i * t, j * t, t, t);
+		renderer.setRenderTarget(rt);
+		renderer.render(bakeScene, bakeCam);
+	}
+	rt.scissorTest = false;
+	renderer.setRenderTarget(null);
+	mat.dispose(); quad.geometry.dispose();
+	return rt;
+}
+
+// field -> CPU, so star sampling follows exactly the painted arms and dust
+const FIELD_N = 1024;
+const field = (() => {
+	const rt = bake(FIELD_N, `void main(){ gPix = ${(2 * BAKE_EXT / FIELD_N).toFixed(6)}; gl_FragColor = galaxyField(vP); }`);
+	const buf = new Uint8Array(FIELD_N * FIELD_N * 4);
+	renderer.readRenderTargetPixels(rt, 0, 0, FIELD_N, FIELD_N, buf);
+	rt.dispose();
+	return (x, y, ch) => {
+		const i = Math.floor((x + BAKE_EXT) / (2 * BAKE_EXT) * FIELD_N);
+		const j = Math.floor((y + BAKE_EXT) / (2 * BAKE_EXT) * FIELD_N);
+		if (i < 0 || j < 0 || i >= FIELD_N || j >= FIELD_N) return 0;
+		return buf[(j * FIELD_N + i) * 4 + ch] / 255;
+	};
+})();
+const rimFade = r => 1 - THREE.MathUtils.smoothstep(r, 0.82, 1.05);
+
+// ---------------------------------------------------------------- disc plane (hero): painted once, drawn as a texture
+const discN = (!MOBILE && renderer.capabilities.maxTextureSize >= 4096) ? 4096 : 2048;
+const discTex = (n => bake(n, `
+vec3 rgb(float r, float g, float b) { return vec3(r, g, b) / 255.0; }
+void main() {
+	vec2 p = vP;
+	gPix = ${(2 * BAKE_EXT / n).toFixed(6)};   // one texel
+	float r = length(p);
+	vec4 g = galaxyField(p);
+	float dens = g.x, dust = g.y;
+
+	// gradient ramp over radius: bulge cream -> warm taupe -> sepia -> cool grey-mauve rim
+	vec3 col = rgb(140.,127.,117.);
+	col = mix(col, rgb(150.,136.,124.), smoothstep(0.06, 0.18, r));
+	col = mix(col, rgb(124.,108.,98.), smoothstep(0.17, 0.34, r));
+	col = mix(col, rgb(110.,96.,88.), smoothstep(0.34, 0.52, r));
+	col = mix(col, rgb(72.,62.,62.), smoothstep(0.5, 0.66, r));
+	col = mix(col, rgb(42.,35.,36.), smoothstep(0.62, 0.8, r));
+	col = mix(col, rgb(28.,23.,22.), smoothstep(0.78, 0.98, r));
+	// arm density: gentle lift plus a shift toward lavender-grey patches
+	float lum = (0.8 + 0.45 * dens) * (0.88 + 0.24 * fbmL(p * 30.0, gPix * 30.0))
+	          * (1.0 + 0.32 * (vnoise(p * 150.0) - 0.5) * (1.0 - smoothstep(0.25, 0.5, gPix * 150.0)));
+	vec3 lav = col * vec3(0.98, 1.0, 1.16) * 1.12;
+	col = mix(col, lav, smoothstep(0.35, 0.9, dens) * smoothstep(0.15, 0.4, r));
+	col *= lum;
+
+	// dust: multiply toward a reddish-brown tone
+	vec3 dustMul = mix(vec3(0.8, 0.64, 0.56), vec3(0.56, 0.41, 0.34), smoothstep(0.5, 1.0, dust));
+	col *= mix(vec3(1.0), dustMul, clamp(dust, 0.0, 1.0) * 0.75 * (0.75 + 0.5 * fbmL(p * 90.0, gPix * 90.0)));
+
+	col = col / (1.0 + 0.12 * col);
+
+	// ragged rim
+	float rr = r + 0.12 * (fbm(p * 3.5 + 11.0) - 0.5) + 0.04 * (fbm(p * 11.0) - 0.5);
+	float alpha = 1.0 - smoothstep(0.8, 1.06, rr);
+	gl_FragColor = vec4(col, alpha);
+}`, { mip: true, tiles: n / 512 }))(discN).texture;
+const discMat = new THREE.MeshBasicMaterial({ map: discTex, transparent: true, depthTest: false, depthWrite: false });
+const disc = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), discMat);
+disc.rotation.x = -Math.PI / 2;
+disc.renderOrder = 1;
+galaxy.add(disc);
+
+// ---------------------------------------------------------------- generic point material
+// uProfile: 0 = soft round star, 1 = gaussian glow, 2 = star with faint cross-flare
+function pointsMaterial(profile, atten, blending = THREE.AdditiveBlending) {
+	const normal = blending === THREE.NormalBlending;
+	return new THREE.ShaderMaterial({
+		uniforms: { uTime: { value: 0 }, uDpr: { value: DPR }, uScale: { value: 1 }, uDens: { value: 1 } },
+		vertexShader: `
+attribute vec3 color; attribute float aSize; attribute float aAlpha; attribute float aTw;
+uniform float uTime, uDpr, uScale, uDens;
+varying vec3 vCol; varying float vA;
+void main() {
+	vec4 mv = modelViewMatrix * vec4(position, 1.0);
+	gl_Position = projectionMatrix * mv;
+	float att = pow(2.6 / max(-mv.z, 0.05), ${atten.toFixed(2)});
+	gl_PointSize = aSize * uDpr * uScale * clamp(att, 0.6, 2.5);
+	vCol = color;
+	vA = aAlpha * uDens * (1.0 + aTw * 0.55 * sin(uTime * (1.7 + 3.0 * fract(aTw * 91.7)) + position.x * 400.0));
+}`,
+		fragmentShader: `
+precision mediump float;
+varying vec3 vCol; varying float vA;
+void main() {
+	vec2 c = gl_PointCoord - 0.5;
+	float d = length(c) * 2.0;
+	float a;
+	${profile === 0 ? 'a = 1.0 - smoothstep(0.25, 1.0, d);'
+	: profile === 1 ? 'a = exp(-d * d * 4.5) * (1.0 - smoothstep(0.85, 1.0, d));'
+	: `a = exp(-d * d * 18.0) + 0.5 * exp(-d * d * 4.0) * 0.4;
+	   a += 0.45 * (exp(-abs(c.x) * 40.0) * exp(-abs(c.y) * 5.0) + exp(-abs(c.y) * 40.0) * exp(-abs(c.x) * 5.0));
+	   a *= 1.0 - smoothstep(0.8, 1.0, max(abs(c.x), abs(c.y)) * 2.0);`}
+	gl_FragColor = ${normal ? 'vec4(vCol, clamp(a * vA, 0.0, 1.0))' : 'vec4(vCol * a * vA, 1.0)'};
+}`,
+		blending, transparent: true, depthTest: false, depthWrite: false,
+	});
+}
+function makePoints(list, mat, order, parent = galaxy) {
+	const n = list.length;
+	const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+	const size = new Float32Array(n), alpha = new Float32Array(n), tw = new Float32Array(n);
+	list.forEach((s, i) => {
+		pos[i * 3] = s.p.x; pos[i * 3 + 1] = s.p.y; pos[i * 3 + 2] = s.p.z;
+		col[i * 3] = s.c.r; col[i * 3 + 1] = s.c.g; col[i * 3 + 2] = s.c.b;
+		size[i] = s.s; alpha[i] = s.a; tw[i] = s.tw || 0;
+	});
+	const geo = new THREE.BufferGeometry();
+	geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+	geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+	geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+	geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
+	geo.setAttribute('aTw', new THREE.BufferAttribute(tw, 1));
+	const pts = new THREE.Points(geo, mat);
+	pts.renderOrder = order;
+	pts.frustumCulled = false;
+	parent.add(pts);
+	return pts;
+}
+const pointMats = [], discPointMats = [];   // discPointMats: thin-disc layers that pile up when tilted
+const pm = (...a) => { const m = pointsMaterial(...a); pointMats.push(m); return m; };
+const pmDisc = (...a) => { const m = pm(...a); discPointMats.push(m); return m; };
+
+// ---------------------------------------------------------------- 1. background vignette + far stars
+const vigU = { uC: { value: new THREE.Vector2(0.3, 0.6) }, uAsp: { value: 1 } };
+{
+	const vig = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+		uniforms: vigU,
+		vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+		fragmentShader: `precision mediump float; varying vec2 vUv; uniform vec2 uC; uniform float uAsp;
+			void main(){
+				vec2 d = (vUv - uC) * vec2(uAsp, 1.0);
+				float t = smoothstep(0.0, 1.1, length(d));
+				vec3 c = mix(vec3(0.082, 0.075, 0.071), vec3(0.024, 0.020, 0.016), t);
+				gl_FragColor = vec4(c, 1.0);
+			}`,
+		depthTest: false, depthWrite: false,
+	}));
+	vig.frustumCulled = false;
+	vig.renderOrder = -1;
+	scene.add(vig);
+}
+
+{
+	const list = [];
+	const cols = [hex(0xe9e2d8), hex(0xcfd6ea), hex(0xe8c9a8)];
+	for (let i = 0; i < 4000; i++) {
+		const v = new THREE.Vector3(gauss(), gauss(), gauss()).normalize().multiplyScalar(120);
+		const k = rand();
+		list.push({ p: v, c: cols[k < 0.7 ? 0 : k < 0.9 ? 1 : 2], s: 1.0 + (rand() < 0.08 ? 0.6 : 0), a: 0.25 + 0.35 * rand() });
+	}
+	makePoints(list, pm(0, 0), 0, scene);
+}
+
+// ---------------------------------------------------------------- 4. bulge / bar
+const bulgeMat = new THREE.ShaderMaterial({
+	uniforms: { uInv: { value: new THREE.Vector3(1, 0, 1) }, uHalf: { value: 0.9 } },
+	vertexShader: `
+uniform float uHalf; varying vec2 vO;
+void main() {
+	vO = position.xy * uHalf;
+	vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+	mv.xy += vO;
+	gl_Position = projectionMatrix * mv;
+}`,
+	fragmentShader: `
+precision highp float;
+uniform vec3 uInv; varying vec2 vO;
+void main() {
+	float q = uInv.x * vO.x * vO.x + 2.0 * uInv.y * vO.x * vO.y + uInv.z * vO.y * vO.y;
+	vec3 c = vec3(1.0, 0.992, 0.973) * 0.6 * exp(-0.5 * q / (0.07 * 0.07))
+	       + vec3(0.918, 0.878, 0.847) * 0.3 * exp(-0.5 * q / (0.16 * 0.16))
+	       + vec3(0.804, 0.741, 0.690) * 0.14 * exp(-0.5 * q / (0.3 * 0.3));
+	c = 1.0 - exp(-c * 1.15);   // tone curve: flat creamy top
+	c *= 1.0 - smoothstep(0.8, 1.0, length(vO) / 0.9);
+	gl_FragColor = vec4(c, 1.0);
+}`,
+	blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false,
+});
+const bulge = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bulgeMat);
+bulge.renderOrder = 2;
+bulge.frustumCulled = false;
+galaxy.add(bulge);
+// bar axes in group-local 3D
+const BAR_U = G(Math.cos(BAR_TH), Math.sin(BAR_TH)).normalize();
+const BAR_V = G(-Math.sin(BAR_TH), Math.cos(BAR_TH)).normalize();
+const BAR_N = new THREE.Vector3(0, 1, 0);
+const BAR_AX = [1.25, 1.25 / 2.2, 0.5];   // relative sigmas along bar, across, vertical
+const _m = new THREE.Matrix4(), _u = new THREE.Vector3(), _v = new THREE.Vector3(), _n = new THREE.Vector3();
+function updateBulge() {
+	// project the 3D ellipsoid's covariance into view space: Σ = Σ s² a aᵀ
+	_m.multiplyMatrices(camera.matrixWorldInverse, galaxy.matrixWorld);
+	let a = 0, b = 0, c = 0;
+	[[BAR_U, BAR_AX[0]], [BAR_V, BAR_AX[1]], [BAR_N, BAR_AX[2]]].forEach(([ax, s]) => {
+		_u.copy(ax).transformDirection(_m);
+		a += s * s * _u.x * _u.x; b += s * s * _u.x * _u.y; c += s * s * _u.y * _u.y;
+	});
+	const det = a * c - b * b + 1e-6;
+	bulgeMat.uniforms.uInv.value.set(c / det, -b / det, a / det);
+}
+{
+	const list = [];
+	const warm = [hex(0xeae0d8), hex(0xe8c9a8), hex(0xfffdf8), hex(0xcdbdb0)];
+	for (let i = 0; i < 15000; i++) {
+		const u = gauss() * 0.12, v = gauss() * 0.055, h = gauss() * 0.06 * Math.exp(-Math.abs(u) * 2);
+		const x = u * Math.cos(BAR_TH) - v * Math.sin(BAR_TH);
+		const y = u * Math.sin(BAR_TH) + v * Math.cos(BAR_TH);
+		list.push({ p: G(x, y, h), c: warm[Math.floor(rand() * 4)], s: 1.0 + rand() * 0.9, a: 0.04 + 0.08 * rand() });
+	}
+	makePoints(list, pmDisc(0, 0.3), 3);
+}
+
+// ---------------------------------------------------------------- 5. star grain
+{
+	const N = MOBILE ? 50000 : 120000;
+	const list = [];
+	const c0 = hex(0xe9e2d8), c1 = hex(0xcfd6ea), c2 = hex(0xe8c9a8);
+	let guard = 0;
+	while (list.length < N && guard++ < N * 60) {
+		const x = (rand() * 2 - 1) * 1.08, y = (rand() * 2 - 1) * 1.08;
+		const r = Math.hypot(x, y);
+		if (r > 1.08) continue;
+		const dens = field(x, y, 0), dust = field(x, y, 1);
+		const w = (0.25 + 0.75 * Math.exp(-r / 0.4)) * rimFade(r + 0.05 * gauss()) * (0.35 + 0.65 * dens) * (1 - 0.55 * dust);
+		if (rand() > w) continue;
+		const h = gauss() * (0.012 + 0.02 * Math.exp(-r / 0.2));
+		const k = rand();
+		list.push({
+			p: G(x, y, h), c: k < 0.7 ? c0 : k < 0.9 ? c1 : c2,
+			s: 1.0 + 1.2 * Math.pow(rand(), 4),
+			a: (0.1 + 0.4 * Math.pow(rand(), 1.5)) * (0.6 + 0.5 * r),
+			tw: rand() < 0.05 ? 0.3 + 0.7 * rand() : 0,
+		});
+	}
+	makePoints(list, pmDisc(0, 0.25), 4);
+}
+
+// ---------------------------------------------------------------- 6. blue clusters
+{
+	const stars = [], glows = [];
+	const cA = hex(0xaab4d6), cB = hex(0xf4fbfd), cC = hex(0x8e8995);
+	let made = 0, guard = 0;
+	while (made < 60 && guard++ < 20000) {
+		const r = 0.3 + 0.6 * rand(), t = rand() * TAU;
+		const x = r * Math.cos(t), y = r * Math.sin(t);
+		if (field(x, y, 2) < 0.45 || field(x, y, 1) > 0.5) continue;
+		made++;
+		const n = 40 + Math.floor(rand() * 80);
+		for (let i = 0; i < n; i++) {
+			const k = rand();
+			stars.push({
+				p: G(x + gauss() * 0.015, y + gauss() * 0.015, gauss() * 0.006),
+				c: k < 0.5 ? cA : k < 0.8 ? cB : cC, s: 1.0 + 1.0 * rand(), a: 0.12 + 0.3 * rand(),
+				tw: rand() < 0.05 ? 0.6 : 0,
+			});
+		}
+		glows.push({ p: G(x, y, 0), c: cA, s: 30 + 30 * rand(), a: 0.12 });
+	}
+	makePoints(glows, pm(1, 0.6), 5);
+	makePoints(stars, pmDisc(0, 0.3), 6);
+}
+
+// ---------------------------------------------------------------- 7. HII specks
+{
+	const list = [];
+	const cA = hex(0xc8647a), cB = hex(0xd08a94);
+	let guard = 0;
+	while (list.length < 220 && guard++ < 200000) {
+		const r = 0.22 + 0.68 * rand(), t = rand() * TAU;
+		const x = r * Math.cos(t), y = r * Math.sin(t);
+		const d = field(x, y, 1);
+		if (d < 0.22 || d > 0.55 || field(x, y, 0) < 0.25) continue;
+		const c = rand() < 0.6 ? cA : cB;
+		const s = 2.5 + 2 * rand();
+		list.push({ p: G(x, y, gauss() * 0.004), c, s, a: 0.4 + 0.35 * rand() });
+		if (rand() < 0.3) {
+			const o = 0.004 + 0.004 * rand(), a = rand() * TAU;
+			list.push({ p: G(x + o * Math.cos(a), y + o * Math.sin(a), 0), c, s: s * 0.75, a: 0.35 });
+		}
+	}
+	makePoints(list, pm(0, 0.4, THREE.NormalBlending), 7);
+}
+
+// ---------------------------------------------------------------- 8. foreground sparkle
+{
+	const list = [];
+	const cols = [hex(0xf4fbfd), hex(0xe9e2d8), hex(0xcfd6ea)];
+	for (let i = 0; i < 36; i++) {
+		const r = Math.sqrt(rand()) * 1.15, t = rand() * TAU;
+		list.push({ p: G(r * Math.cos(t), r * Math.sin(t), 0.08 + 0.5 * rand()), c: cols[i % 3], s: 9 + 6 * rand(), a: 0.55 + 0.35 * rand(), tw: 0.25 });
+	}
+	makePoints(list, pm(2, 0.5), 8);
+}
+
+// ---------------------------------------------------------------- arm names (delight 2)
+const names = new THREE.Group();
+names.visible = false;
+galaxy.add(names);
+let namesBuilt = false;
+function crestRadii(th) {
+	// local maxima of the main-arm crest along a ray, using the baked field
+	const out = [];
+	let prev = 0, prev2 = 0;
+	for (let r = 0.12; r < 0.95; r += 0.004) {
+		const v = field(r * Math.cos(th), r * Math.sin(th), 2) + 0.6 * field(r * Math.cos(th), r * Math.sin(th), 0);
+		if (prev > prev2 && prev >= v && prev > 0.35) out.push(r - 0.004);
+		prev2 = prev; prev = v;
+	}
+	return out;
+}
+function nameSprite(text) {
+	const font = '300 44px "Barlow Semi Condensed", sans-serif';
+	const c = document.createElement('canvas');
+	const ctx = c.getContext('2d');
+	const spaced = text.toUpperCase().split('').join('  ');
+	ctx.font = font;
+	const w = Math.ceil(ctx.measureText(spaced).width) + 24;
+	c.width = w; c.height = 64;
+	ctx.font = font;
+	ctx.fillStyle = '#fff';
+	ctx.textBaseline = 'middle';
+	ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 8;
+	ctx.fillText(spaced, 12, 33);
+	const tex = new THREE.CanvasTexture(c);
+	tex.minFilter = THREE.LinearFilter;
+	const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false, sizeAttenuation: false });
+	const s = new THREE.Sprite(mat);
+	s.userData.aspect = w / 64;
+	s.renderOrder = 9;
+	return s;
+}
+function sizeNames() {
+	const k = 13 / innerHeight * 2 * Math.tan(camera.fov * DEG / 2) * (innerWidth < 500 ? 0.9 : 1.15);
+	names.children.forEach(s => s.scale.set(k * s.userData.aspect * 64 / 44, k * 64 / 44, 1));
+}
+async function buildNames() {
+	try { await document.fonts.load('300 44px "Barlow Semi Condensed"'); } catch (e) { /* fall back */ }
+	const place = (text, th, pick) => {
+		const rs = crestRadii(th);
+		const r = pick(rs);
+		if (r === undefined) return;
+		const s = nameSprite(text);
+		s.position.copy(G(r * Math.cos(th), r * Math.sin(th), 0.002));
+		names.add(s);
+	};
+	const sunOut = rs => rs.find(r => r > SUN_R + 0.03);
+	const inner = k => rs => rs.filter(r => r < SUN_R - 0.03).reverse()[k];
+	place('Perseus Arm', SUN_TH + 0.35, sunOut);
+	place('Sagittarius Arm', SUN_TH + 0.55, inner(0));
+	place('Scutum–Centaurus Arm', SUN_TH - 0.95, inner(1));
+	place('Norma Arm', SUN_TH - 1.9, inner(2));
+	const ds = 0.3, sr = SUN_R * Math.exp(ds * 0.32);
+	const orion = nameSprite('Orion Spur');
+	orion.position.copy(G(sr * Math.cos(SUN_TH + ds), sr * Math.sin(SUN_TH + ds), 0.002));
+	names.add(orion);
+	sizeNames();
+	namesBuilt = true;
+}
+
+// ---------------------------------------------------------------- sun
+const sunLocal = G(SUN_R * Math.cos(SUN_TH), SUN_R * Math.sin(SUN_TH), 0);
+const sunWorld = new THREE.Vector3();
+function updateSunWorld() { galaxy.updateMatrixWorld(); sunWorld.copy(sunLocal).applyMatrix4(galaxy.matrixWorld); }
+
+// ---------------------------------------------------------------- camera poses
+// pose: { t: target Vector3, polar, az, dist, ox, oy } — ox/oy = screen-fraction anchor of the target
+const W = () => innerWidth, H = () => innerHeight;
+function applyPose(cam, P, w = W(), h = H()) {
+	const sp = Math.sin(P.polar);
+	cam.position.set(P.t.x + P.dist * sp * Math.sin(P.az), P.t.y + P.dist * Math.cos(P.polar), P.t.z + P.dist * sp * Math.cos(P.az));
+	cam.up.set(0, 1, 0);
+	cam.lookAt(P.t);
+	cam.aspect = w / h;
+	cam.setViewOffset(w, h, (0.5 - P.ox) * w, (0.5 - P.oy) * h, w, h);
+	cam.updateMatrixWorld();
+}
+const azOf = v => Math.atan2(v.x, v.z);
+let fit = { azOff: 0, dist: 3, cx: 0.2, cy: 0.36 };
+function fitPoster() {
+	const w = W(), h = H();
+	const portrait = h > w * 1.05, tall = w / h < 0.62;   // tall phones: crop harder so the galaxy stays big
+	const cx = tall ? 0.02 : portrait ? 0.2 : 0.32, cy = tall ? 0.4 : portrait ? 0.36 : 0.5;
+	const sx = tall ? 0.62 : portrait ? 0.6 : 0.62, sy = tall ? 0.3 : portrait ? 0.27 : 0.4;
+	const cam = new THREE.PerspectiveCamera(35, w / h, 0.01, 300);
+	const sun0 = sunLocal.clone();              // galaxy at rotation 0
+	const base = azOf(sun0);
+	const P = { t: new THREE.Vector3(), polar: POSTER_TILT, az: 0, dist: 3, ox: cx, oy: cy };
+	const v = new THREE.Vector3();
+	const err = (azOff, dist) => {
+		P.az = base + azOff; P.dist = dist;
+		applyPose(cam, P, w, h);
+		cam.updateProjectionMatrix();
+		v.copy(sun0).project(cam);
+		const ex = (v.x + 1) / 2 - sx, ey = (1 - v.y) / 2 - sy;
+		return ex * ex * (w / h) * (w / h) + ey * ey;
+	};
+	let best = [0, 3], be = Infinity;
+	for (let a = 0; a < 360; a += 2) for (let d = 0.8; d < 7; d += 0.1) {
+		const e = err(a * DEG, d);
+		if (e < be) { be = e; best = [a * DEG, d]; }
+	}
+	// refine
+	let [a, d] = best, sa = 1 * DEG, sd = 0.05;
+	for (let it = 0; it < 60; it++) {
+		let moved = false;
+		for (const [da, dd] of [[sa, 0], [-sa, 0], [0, sd], [0, -sd]]) {
+			const e = err(a + da, d + dd);
+			if (e < be) { be = e; a += da; d += dd; moved = true; }
+		}
+		if (!moved) { sa /= 2; sd /= 2; }
+	}
+	fit = { azOff: a, dist: d, cx, cy };
+}
+function posterPose() {
+	return { t: new THREE.Vector3(), polar: POSTER_TILT, az: azOf(sunWorld) + fit.azOff, dist: fit.dist, ox: fit.cx, oy: fit.cy };
+}
+function bandPose() {
+	// low behind the Sun, looking across it toward the centre: the disc reads as a hazy band
+	const t = sunWorld.clone().multiplyScalar(0.4);
+	return { t, polar: BAND_TILT, az: azOf(sunWorld), dist: 0.95, ox: 0.5, oy: 0.42 };
+}
+function currentPose() {
+	const off = camera.position.clone().sub(controls.target);
+	const dist = off.length();
+	return { t: controls.target.clone(), polar: Math.acos(THREE.MathUtils.clamp(off.y / dist, -1, 1)), az: Math.atan2(off.x, off.z), dist, ox: curOff.ox, oy: curOff.oy };
+}
+const angLerp = (a, b, t) => a + (((b - a) % TAU + TAU + Math.PI) % TAU - Math.PI) * t;
+function lerpPose(A, B, t) {
+	// one arc: rise early, pull back steadily
+	const tp = 1 - Math.pow(1 - t, 1.6);
+	return {
+		t: A.t.clone().lerp(B.t, t),
+		polar: A.polar + (B.polar - A.polar) * tp,
+		az: angLerp(A.az, B.az, t),
+		dist: Math.exp(Math.log(A.dist) + (Math.log(B.dist) - Math.log(A.dist)) * t),
+		ox: A.ox + (B.ox - A.ox) * t, oy: A.oy + (B.oy - A.oy) * t,
+	};
+}
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const curOff = { ox: 0.5, oy: 0.5 };
+function setCamera(P) {
+	applyPose(camera, P);
+	camera.updateProjectionMatrix();
+	controls.target.copy(P.t);
+	curOff.ox = P.ox; curOff.oy = P.oy;
+}
+
+// ---------------------------------------------------------------- controls
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = false;
+controls.rotateSpeed = 0.6;
+controls.minPolarAngle = 0;
+controls.maxPolarAngle = 80 * DEG;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+function setLimits() { controls.minDistance = 0.6 * fit.dist; controls.maxDistance = 2.5 * fit.dist; }
+
+// ---------------------------------------------------------------- modes
+// intro | poster | user | hold (camera frozen) | anim (eased path between poses)
+let mode = 'poster';
+let anim = null;      // { segs: [{from: fn, to: fn, dur}], i, t0, onDone }
+let dragging = false;
+let lastInteract = performance.now();
+let spinRate = 1;
+let simTime = parseFloat(Q.get('t') || '0') || 0;
+
+function runPath(segs, onDone) {
+	mode = 'anim';
+	controls.enabled = false;   // no stray input accumulating mid-flight
+	anim = { segs, i: 0, t0: performance.now(), from: segs[0].from(), onDone };
+}
+function finishAnim() {
+	const done = anim && anim.onDone;
+	anim = null;
+	mode = 'poster';
+	controls.enabled = true;
+	if (done) done();
+}
+controls.addEventListener('start', () => {
+	dragging = true; mode = 'user'; lastInteract = performance.now();
+});
+controls.addEventListener('end', () => { dragging = false; lastInteract = performance.now(); });
+
+// ---------------------------------------------------------------- marker & chrome DOM
+const markerEl = document.getElementById('marker');
+const flipEl = document.getElementById('flip');
+const labelEl = document.getElementById('label');
+const arrowEl = document.getElementById('arrow');
+function showMarker(instant) {
+	if (instant) markerEl.classList.add('instant');
+	markerEl.classList.add('show');
+	if (instant) requestAnimationFrame(() => requestAnimationFrame(() => markerEl.classList.remove('instant')));
+}
+function hideMarker() { markerEl.classList.remove('show'); }
+const _p = new THREE.Vector3();
+function updateMarker() {
+	_p.copy(sunWorld).project(camera);
+	const w = W(), h = H();
+	const fx = (_p.x + 1) / 2, fy = (1 - _p.y) / 2;
+	const behind = _p.z > 1;
+	markerEl.style.transform = `translate(${(fx * w).toFixed(1)}px, ${(fy * h).toFixed(1)}px)`;
+	const left = fx > 0.68, up = fy > 0.75;
+	// arrow tip 14px short of the sun (svg tip at 10,10)
+	const sx = left ? -1 : 1, sy = up ? -1 : 1;
+	arrowEl.style.transform = `translate(${sx * 10 - 10}px, ${sy * 10 - 10}px) scale(${sx}, ${sy})`;
+	const lw = labelEl.offsetWidth, lh = labelEl.offsetHeight;
+	const sxPx = fx * w;
+	const lx = THREE.MathUtils.clamp(left ? -lw + 30 : -30, 12 - sxPx, w - 12 - lw - sxPx);
+	const ly = up ? -78 - lh : 78;
+	labelEl.style.left = lx + 'px';
+	labelEl.style.top = ly + 'px';
+	labelEl.style.transformOrigin = `${left ? '70%' : '30%'} ${up ? '100%' : '0'}`;
+	labelEl.style.textAlign = left ? 'right' : 'left';
+	// fade when seen nearly edge-on
+	const off = camera.position.clone().sub(controls.target).normalize();
+	const tilt = Math.acos(THREE.MathUtils.clamp(off.y, -1, 1));
+	markerEl.style.opacity = behind ? 0 : tilt > 70 * DEG ? 0.4 : 1;
+	document.body.dataset.sun = `${(fx * 100).toFixed(1)},${(fy * 100).toFixed(1)}`;
+}
+
+let chromeTimer = null;
+function wake() {
+	document.body.classList.remove('idle');
+	clearTimeout(chromeTimer);
+	if (!Q.has('chrome')) chromeTimer = setTimeout(() => document.body.classList.add('idle'), 4000);
+}
+['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, wake, { passive: true }));
+canvas.addEventListener('wheel', () => { if (mode !== 'anim') { mode = 'user'; lastInteract = performance.now(); } }, { passive: true });
+wake();
+
+// ---------------------------------------------------------------- intro & fly home
+const INTRO_DUR = 7000;
+function startIntro() {
+	hideMarker();
+	runPath([{ from: bandPose, to: posterPose, dur: INTRO_DUR }], () => showMarker(false));
+}
+function skipIntro() {
+	if (mode !== 'anim' || !anim || !anim.intro) return;
+	anim = null; mode = 'poster'; controls.enabled = true;
+	setCamera(posterPose());
+	showMarker(false);
+}
+function flyHome() {
+	if (mode === 'anim') return;
+	if (REDUCED) {
+		setCamera(bandPose()); mode = 'hold'; controls.enabled = false;
+		setTimeout(() => { mode = 'poster'; controls.enabled = true; }, 3500);
+		return;
+	}
+	hideMarker();
+	const hold = () => bandPose();
+	runPath([
+		{ from: currentPose, to: bandPose, dur: 4200, rev: true },
+		{ from: hold, to: hold, dur: 1800 },
+		{ from: bandPose, to: posterPose, dur: 5200 },
+	], () => showMarker(false));
+}
+document.getElementById('btn-fly').addEventListener('click', flyHome);
+document.getElementById('btn-names').addEventListener('click', async e => {
+	const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+	e.currentTarget.setAttribute('aria-pressed', on);
+	if (on && !namesBuilt) await buildNames();
+	names.visible = on;
+});
+canvas.addEventListener('pointerdown', skipIntro);
+addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === ' ') skipIntro(); });
+
+// ---------------------------------------------------------------- resize
+const infoEl = document.getElementById('info');
+function resize() {
+	renderer.setSize(W(), H(), false);
+	infoEl.style.maxWidth = Math.max(150, W() * 0.38 + 10) + 'px';   // fits right of the Sun in poster framing
+	fitPoster();
+	setLimits();
+	if (namesBuilt) sizeNames();
+	pointMats.forEach(m => { m.uniforms.uScale.value = MOBILE ? 0.9 : 1; });
+	if (mode === 'poster') setCamera(posterPose());
+	else { applyPose(camera, currentPose()); camera.updateProjectionMatrix(); }
+}
+addEventListener('resize', resize);
+
+// ---------------------------------------------------------------- loop
+let last = performance.now();
+function frame(now) {
+	const dt = Math.min(0.1, (now - last) / 1000);
+	last = now;
+	spinRate += ((dragging ? 0 : 1) - spinRate) * Math.min(1, dt * 3);
+	simTime += dt * spinRate;
+	galaxy.rotation.y = SPIN * simTime;
+	updateSunWorld();
+
+	if (mode === 'anim') {
+		const s = anim.segs[anim.i];
+		let t = Math.min(1, (now - anim.t0) / s.dur);
+		const e = ease(t);
+		const A = anim.from, B = s.to();
+		// the reverse leg (poster -> band) should drop late, not rise early
+		const P = s.rev ? lerpPose(B, A, 1 - e) : lerpPose(A, B, e);
+		setCamera(P);
+		if (t >= 1) {
+			anim.i++;
+			if (anim.i >= anim.segs.length) finishAnim();
+			else { anim.t0 = now; anim.from = anim.segs[anim.i].from(); }
+		}
+	} else if (mode === 'poster') {
+		setCamera(posterPose());
+	} else if (mode === 'hold') {
+		setCamera(bandPose());
+	} else if (mode === 'user') {
+		controls.update();
+		camera.updateProjectionMatrix();
+		if (!dragging && now - lastInteract > 8000) {
+			const ret = currentPose();
+			runPath([{ from: () => ret, to: posterPose, dur: 2600 }]);
+		}
+	}
+
+	updateBulge();
+	_p.set(0, 0, 0).project(camera);
+	vigU.uC.value.set((_p.x + 1) / 2, (_p.y + 1) / 2);
+	vigU.uAsp.value = W() / H();
+	pointMats.forEach(m => { m.uniforms.uTime.value = now / 1000; });
+	// projected-area compensation: a tilted thin disc packs more points per pixel
+	_n.copy(camera.position).sub(_p.set(0, 0, 0)).normalize();
+	const dens = THREE.MathUtils.clamp(Math.abs(_n.y) / Math.cos(POSTER_TILT), 0.3, 1);
+	discPointMats.forEach(m => { m.uniforms.uDens.value = dens; });
+	updateMarker();
+	renderer.render(scene, camera);
+	requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- go
+resize();
+if (Q.get('pose') === 'band') {
+	setCamera(bandPose()); mode = 'hold';
+	showMarker(true);
+} else if (SKIP_INTRO) {
+	setCamera(posterPose());
+	showMarker(true);
+} else {
+	setCamera(bandPose());
+	startIntro();
+	anim.intro = true;
+}
+if (Q.has('names')) document.getElementById('btn-names').click();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
