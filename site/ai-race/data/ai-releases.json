@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-04",
+  "last_updated": "2026-12-07",
   "companies": [
     {
       "id": "anthropic",
@@ -221,12 +221,36 @@
           "url": "https://www.anthropic.com/news/claude-haiku-5-5"
         },
         {
+          "name": "Claude Mythos 5",
+          "date": "2026-10-29",
+          "tier": "flagship",
+          "description": "Claude Mythos 5 is the same model as Claude Fable 5, offered by Anthropic to organizations verified through its verification programs (such as the Cyber Verification Program) for defensive cybersecurity...",
+          "openrouter_id": "anthropic/claude-mythos-5",
+          "url": "https://www.anthropic.com/news/claude-mythos-5"
+        },
+        {
+          "name": "Claude Mythos 5.1",
+          "date": "2026-10-29",
+          "tier": "flagship",
+          "description": "Claude Mythos 5.1 is the same model as Claude Fable 5.1, offered by Anthropic to organizations verified through its verification programs (such as the Cyber Verification Program) for defensive cybersecurity...",
+          "openrouter_id": "anthropic/claude-mythos-5.1",
+          "url": "https://www.anthropic.com/news/claude-mythos-5-1"
+        },
+        {
           "name": "Claude Fable 5.2",
           "date": "2026-11-09",
           "tier": "flagship",
           "description": "Claude Fable 5.2 is Anthropic's most capable model for the most demanding technical work, with gains over Fable 5.1 in coding, reasoning, and vision. In prerelease testing it completed otherwise-infeasible...",
           "openrouter_id": "anthropic/claude-fable-5.2",
           "url": "https://www.anthropic.com/news/claude-fable-5-2"
+        },
+        {
+          "name": "Claude Mythos 5.2",
+          "date": "2026-11-09",
+          "tier": "flagship",
+          "description": "Claude Mythos 5.2 is the same model as Claude Fable 5.2, offered by Anthropic to organizations verified through its verification programs (such as the Cyber Verification Program) for defensive cybersecurity...",
+          "openrouter_id": "anthropic/claude-mythos-5.2",
+          "url": "https://www.anthropic.com/news/claude-mythos-5-2"
         }
       ]
     },
