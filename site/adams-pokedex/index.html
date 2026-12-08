@@ -587,7 +587,7 @@ footer a{color:inherit}
 
 <nav class="bar" id="bar">
   <div class="bar-row">
-    <button class="round mystery-btn" id="gameBtn" aria-label="Waar is…?">?</button>
+    <button class="round mystery-btn" id="gameBtn" aria-label="Where is…?">?</button>
     <div class="types" id="types"></div>
     <button class="round search-btn" id="searchBtn" aria-label="Zoeken">🔍</button>
   </div>
@@ -628,7 +628,7 @@ footer a{color:inherit}
   <div class="rays"></div>
   <button class="round x-close" id="gClose" aria-label="Sluiten">✕</button>
   <div class="g-stars" id="gStars"></div>
-  <button class="g-ask" id="gAsk"><span class="lead">Waar is</span> <span class="pill" id="gName"></span> <span class="speaker">🔊</span></button>
+  <button class="g-ask" id="gAsk"><span class="lead">Where is</span> <span class="pill" id="gName"></span> <span class="speaker">🔊</span></button>
   <div class="g-options" id="gOptions"></div>
 </div>
 
@@ -644,26 +644,26 @@ const ANIM = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/spr
 const STILL = new Set(window.DEX.still);  // no moving sprite: show the artwork
 const ADAM_CM = 110;  // Adam's height in cm, for the size comparison
 
-// type: [colour, emoji, Dutch name, attack name]
+// type: [colour, emoji, Dutch name, Dutch attack name, English attack name]
 const TYPES = {
-  normal:   ['#A8A77A', '🐾', 'Normaal', 'Kopstoot'],
-  fire:     ['#EE8130', '🔥', 'Vuur', 'Vuurstraal'],
-  water:    ['#6390F0', '💧', 'Water', 'Waterkanon'],
-  grass:    ['#7AC74C', '🌿', 'Gras', 'Bladerstorm'],
-  electric: ['#F7D02C', '⚡', 'Elektrisch', 'Bliksemschicht'],
-  ice:      ['#96D9D6', '❄️', 'IJs', 'IJsstraal'],
-  fighting: ['#C22E28', '🥊', 'Vechten', 'Karateslag'],
-  poison:   ['#A33EA1', '🧪', 'Gif', 'Gifwolk'],
-  ground:   ['#E2BF65', '🏜️', 'Grond', 'Aardbeving'],
-  flying:   ['#A98FF3', '🪶', 'Vliegend', 'Windvlaag'],
-  psychic:  ['#F95587', '🔮', 'Psychisch', 'Psychische golf'],
-  bug:      ['#A6B91A', '🐛', 'Insect', 'Insectenzwerm'],
-  rock:     ['#B6A136', '🪨', 'Steen', 'Steenregen'],
-  ghost:    ['#735797', '👻', 'Geest', 'Schaduwbal'],
-  dragon:   ['#6F35FC', '🐉', 'Draak', 'Drakenadem'],
-  dark:     ['#705746', '🌙', 'Duister', 'Duistere klauw'],
-  steel:    ['#B7B7CE', '⚙️', 'Staal', 'Stalen staart'],
-  fairy:    ['#D685AD', '🧚', 'Fee', 'Feeënstof'],
+  normal:   ['#A8A77A', '🐾', 'Normaal', 'Kopstoot', 'Tackle'],
+  fire:     ['#EE8130', '🔥', 'Vuur', 'Vuurstraal', 'Flamethrower'],
+  water:    ['#6390F0', '💧', 'Water', 'Waterkanon', 'Water Gun'],
+  grass:    ['#7AC74C', '🌿', 'Gras', 'Bladerstorm', 'Leaf Storm'],
+  electric: ['#F7D02C', '⚡', 'Elektrisch', 'Bliksemschicht', 'Thunderbolt'],
+  ice:      ['#96D9D6', '❄️', 'IJs', 'IJsstraal', 'Ice Beam'],
+  fighting: ['#C22E28', '🥊', 'Vechten', 'Karateslag', 'Karate Chop'],
+  poison:   ['#A33EA1', '🧪', 'Gif', 'Gifwolk', 'Poison Gas'],
+  ground:   ['#E2BF65', '🏜️', 'Grond', 'Aardbeving', 'Earthquake'],
+  flying:   ['#A98FF3', '🪶', 'Vliegend', 'Windvlaag', 'Gust'],
+  psychic:  ['#F95587', '🔮', 'Psychisch', 'Psychische golf', 'Psybeam'],
+  bug:      ['#A6B91A', '🐛', 'Insect', 'Insectenzwerm', 'Bug Buzz'],
+  rock:     ['#B6A136', '🪨', 'Steen', 'Steenregen', 'Rock Slide'],
+  ghost:    ['#735797', '👻', 'Geest', 'Schaduwbal', 'Shadow Ball'],
+  dragon:   ['#6F35FC', '🐉', 'Draak', 'Drakenadem', 'Dragon Breath'],
+  dark:     ['#705746', '🌙', 'Duister', 'Duistere klauw', 'Night Slash'],
+  steel:    ['#B7B7CE', '⚙️', 'Staal', 'Stalen staart', 'Iron Tail'],
+  fairy:    ['#D685AD', '🧚', 'Fee', 'Feeënstof', 'Fairy Wind'],
 };
 
 // Spoken names where the speech voice trips over the written one. Add more here.
@@ -754,16 +754,19 @@ document.addEventListener('error', e => e.target.tagName === 'IMG' && e.target.p
 /* ---------------- sound ---------------- */
 const synth = window.speechSynthesis;
 const voices = {};
-const GOOD_VOICES = {'en-US': /^(Ava|Zoe|Samantha|Allison|Nicky|Susan|Evan|Nathan|Tom|Joelle|Noelle)\b/,
-                     'nl-NL': /^(Xander|Claire|Ellen|Fleur)\b/};
-// Only pick known good voices: iPadOS also lists novelty voices (Bubbles, Zarvox) per language.
+// Pick voices explicitly: some browsers (Chrome on a Mac) read Dutch text with the English
+// default voice unless told otherwise. iPadOS also lists novelty voices (Bubbles, Zarvox).
+const GOOD_EN = /^(Ava|Zoe|Samantha|Allison|Nicky|Susan|Evan|Nathan|Tom|Joelle|Noelle|Google US English)\b/;
+const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy|Rocko|Shelley|Grandma|Grandpa|Eddy|Flo|Reed|Sandy)\b/;
+const bestOf = list => list.find(v => /Premium/.test(v.name)) || list.find(v => /Enhanced/.test(v.name)) || list.find(v => v.localService) || list[0];
 function loadVoices() {
-  const all = synth.getVoices();
-  for (const [lang, re] of Object.entries(GOOD_VOICES)) {
-    const ok = all.filter(v => v.lang.replace('_', '-') === lang && re.test(v.name));
-    voices[lang] = ok.find(v => /Premium/.test(v.name)) || ok.find(v => /Enhanced/.test(v.name)) || ok[0];
-  }
+  const all = synth.getVoices().filter(v => !NOVELTY.test(v.name));
+  const en = all.filter(v => /^en[-_]US/i.test(v.lang)), nl = all.filter(v => /^nl/i.test(v.lang));
+  voices['en-US'] = bestOf(en.filter(v => GOOD_EN.test(v.name))) || bestOf(en);
+  voices['nl-NL'] = bestOf(nl.filter(v => /^nl[-_]NL/i.test(v.lang))) || bestOf(nl);
 }
+// Dutch words when the device can say them, otherwise English (an English voice mangles Dutch).
+const nlOr = (nl, en) => voices['nl-NL'] ? [nl, 'nl-NL'] : [en, 'en-US'];
 if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
 
 function utter(text, lang) {
@@ -775,13 +778,19 @@ function utter(text, lang) {
   return u;
 }
 
-// One AudioContext for the soft chimes, woken on a tap. iPadOS can hand back a silent one
+// One AudioContext for the soft chimes and to keep the speaker awake, woken on a tap. iPadOS can hand back a silent one
 // after the app was hidden, so it is dropped then (see visibilitychange) and rebuilt here.
 let actx;
 function audio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  actx ||= new AC();
+  if (!actx) {
+    actx = new AC();
+    // An inaudible signal keeps the speaker running. Otherwise it switches off after every
+    // spoken word and back on for the next, and each switch is a hard click.
+    const hum = actx.createConstantSource?.();
+    if (hum) { hum.offset.value = 1e-5; hum.connect(actx.destination); hum.start(); }
+  }
   if (actx.state !== 'running') actx.resume().catch(() => {});
   return actx;
 }
@@ -801,7 +810,13 @@ function stopSound() {
 // Speech: parts are [text, lang] pairs; `done` runs once when the last one has been said.
 function speak(parts, done) {
   stopSound();
+  audio();
   const t = token;
+  parts = parts.reduce((out, [text, lang]) => {  // one voice change fewer is one pause fewer
+    const last = out[out.length - 1];
+    if (last && last[1] === lang) last[0] += ' ' + text; else out.push([text, lang]);
+    return out;
+  }, []);
   let fired = false;
   const finish = () => { if (fired || t !== token) return; fired = true; clearTimeout(watchdog); done?.(); };
   if (!synth) return done && setTimeout(finish, 300);
@@ -813,10 +828,9 @@ function speak(parts, done) {
   if (done) watchdog = setTimeout(finish, 2500 + 1500 * parts.length);  // in case speech never reports its end
 }
 const sayName = id => SAY[id] || nameOf(id);
-const sayDutch = text => speak([[text, 'nl-NL']]);
-// A Pokémon's name in the English voice, optionally wrapped in Dutch words.
-const announce = (id, {lead, after, then} = {}) =>
-  speak([lead && [lead, 'nl-NL'], [sayName(id), 'en-US'], after && [after, 'nl-NL']].filter(Boolean), then);
+const sayDutch = (nl, en) => speak([nlOr(nl, en)]);
+// A Pokémon's name in the English voice, optionally wrapped in words: [text, lang] pairs.
+const announce = (id, {lead, after, then} = {}) => speak([lead, [sayName(id), 'en-US'], after].filter(Boolean), then);
 
 // Soft sine chimes. The linear 25 ms fade-in and the smooth tail keep them click-free.
 function tone(freqs, {gap = .09, dur = .3, vol = .06} = {}) {
@@ -883,7 +897,7 @@ function toggleFave(id, heartEl) {
     restart(heartEl, 'pop');
     const [x, y] = centre(heartEl);
     burst(x, y, {n: 9, dist: 70, chars: ['♥'], colours: ['#FF4D7D', '#FF8FB1', '#FFC2D4']});
-    sayDutch('Vriendje!');
+    sayDutch('Vriendje!', 'Friend!');
     keepStorage();
   } else {
     stopSound();
@@ -903,7 +917,7 @@ document.addEventListener('click', e => {
 
 $('#title').addEventListener('click', () => {
   restart($('#title'), 'wave');
-  sayDutch('Hoi Adam!');
+  sayDutch('Hoi Adam!', 'Hi Adam!');
 });
 
 /* ---------------- filtering ---------------- */
@@ -940,7 +954,7 @@ $('#types').addEventListener('click', e => {
   state.type = state.type === t ? null : t;
   applyFilter();
   if (state.type) {
-    sayDutch(TYPES[t][2]);
+    sayDutch(TYPES[t][2], t[0].toUpperCase() + t.slice(1));
     tone([523, 784], {gap: .07});
     const [x, y] = centre(b);
     burst(x, y, {n: 8, dist: 50, chars: [TYPES[t][1]], colours: ['#000'], size: [14, 22], t: .7});
@@ -1049,7 +1063,7 @@ function attack() {
   const type = typesOf(current)[0];
   setSizeMode(false);
   restart(dPoke, 'lunge');
-  announce(current, {after: TYPES[type][3] + '!'});
+  announce(current, {after: nlOr(TYPES[type][3] + '!', TYPES[type][4] + '!')});
   const r = dPoke.getBoundingClientRect();
   window.PokeAttack?.play(type, {
     canvas: $('#attackCanvas'),
@@ -1069,7 +1083,7 @@ async function evolve(to) {
   window.PokeAttack?.stop();
   setSizeMode(false);
   $('#dEvolve').hidden = true;
-  speak([[sayName(from), 'en-US'], ['wordt…', 'nl-NL']]);
+  speak([[sayName(from), 'en-US'], nlOr('wordt…', 'evolves…')]);
   if (!STILL.has(to)) preload(ANIM(to));
   // a cold download can take seconds: wait a moment at most, the glow hides the rest
   await Promise.race([Promise.all([preload(IMG(from)), preload(IMG(to))]), sleep(1200)]);
@@ -1184,9 +1198,10 @@ async function showSize() {
     `<div class="sz-item sz-mon"><span class="sz-label">${name}<br>${cm(monCm)}</span></div></div><div class="sz-ground"></div>`;
   dSize.querySelector('.sz-mon').prepend(el);
   const r = monCm / ADAM_CM;
-  const phrase = r < .33 ? 'is veel kleiner dan jij!' : r < .85 ? 'is kleiner dan jij!' : r <= 1.18 ? 'is net zo groot als jij!'
-    : r < 3 ? 'is groter dan jij!' : 'is veel en veel groter dan jij!';
-  announce(id, {after: phrase});
+  const [nl, en] = r < .33 ? ['is veel kleiner dan jij!', 'is much smaller than you!'] : r < .85 ? ['is kleiner dan jij!', 'is smaller than you!']
+    : r <= 1.18 ? ['is net zo groot als jij!', 'is as big as you!'] : r < 3 ? ['is groter dan jij!', 'is bigger than you!']
+    : ['is veel en veel groter dan jij!', 'is much, much bigger than you!'];
+  announce(id, {after: nlOr(nl, en)});
 }
 
 $('#dStage').addEventListener('click', pokeTap);
@@ -1208,7 +1223,7 @@ detail.addEventListener('click', e => {  // tapping the background closes
   if (e.target === detail || e.target.classList.contains('rays')) closeDetail();
 });
 
-/* ---------------- "Waar is …?": hear a name, find the picture ---------------- */
+/* ---------------- "Where is …?": hear a name, find the picture ---------------- */
 const game = $('#game'), gOptions = $('#gOptions');
 let gTarget = 0, gStars = 0, gWrong = 0, gTimer;
 
@@ -1262,7 +1277,7 @@ async function newRound() {
 
 function ask() {
   wave($('#gName'));
-  speak([['Waar is', 'nl-NL'], [sayName(gTarget) + '?', 'en-US']]);
+  speak([[`Where is ${sayName(gTarget)}?`, 'en-US']]);
 }
 
 function renderStars(added) {
@@ -1281,7 +1296,7 @@ gOptions.addEventListener('click', e => {
     b.classList.add('wrong');
     tone([392, 330], {gap: .1, vol: .05});
     if (++gWrong >= 2) gOptions.querySelector(`.g-opt[data-id="${gTarget}"]`)?.classList.add('hint');
-    return announce(id, {lead: 'Dat is', then: () => { gTimer = setTimeout(ask, 300); }});
+    return speak([['No, not good!', 'en-US']], () => { gTimer = setTimeout(ask, 300); });
   }
   gOptions.classList.add('done');
   b.classList.remove('hint');
@@ -1293,7 +1308,7 @@ gOptions.addEventListener('click', e => {
   burst(x, y, {n: party ? 50 : 26, dist: Math.min(innerWidth, innerHeight) * (party ? .6 : .35), chars: ['★', '●', '■', '▲', '♥'],
                colours: ['#FF5A5F', '#21B6C9', '#5DBB3F', '#8C6BF0', '#fff', colourOf(id)], size: [16, 34], t: 1.2});
   const next = () => { gTimer = setTimeout(newRound, 600); };
-  announce(id, {lead: 'Ja! Dat is', then: party ? () => speak([['Super, Adam!', 'nl-NL']], next) : next});
+  announce(id, {lead: ['Yes! Good job!', 'en-US'], then: party ? () => speak([['Super job, Adam!', 'en-US']], next) : next});
 });
 $('#gAsk').addEventListener('click', () => {
   clearTimeout(gTimer);
@@ -1333,7 +1348,17 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------------- offline ---------------- */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('sw.js');
+  const reg = navigator.serviceWorker.register('sw.js');
+  // A home-screen app can stay open for days: look for a new version whenever it comes back,
+  // and reload into it at that moment (a reload mid-tap would be confusing).
+  const hadVersion = !!navigator.serviceWorker.controller;
+  let newVersion = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { newVersion = hadVersion; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (newVersion) return location.reload();
+    reg.then(r => r.update()).catch(() => {});
+  });
 }
 </script>
 </body>
