@@ -1,11 +1,12 @@
 // The app shell is cached on install so the first visit already works offline; it stays
 // network-first, so updates still arrive. Artwork and cries are cached the first time they
 // are used: scrolling back is instant and they work offline.
-const SHELL = 'adams-pokedex-shell-v3';
+const SHELL = 'adams-pokedex-shell-v4';
 const MEDIA = 'adams-pokedex-media-v1';
 
 self.addEventListener('install', e => e.waitUntil(
-  caches.open(SHELL).then(c => c.addAll(['./', 'data.js', 'attacks.js', 'icon.svg', 'icon-192.png', 'apple-touch-icon.png', 'manifest.webmanifest'])).then(() => self.skipWaiting())
+  caches.open(SHELL).then(c => c.addAll(['./', 'data.js', 'attacks.js', 'manifest.webmanifest', 'icon.svg', 'apple-touch-icon.png',
+    'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'icon-monochrome-512.png'])).then(() => self.skipWaiting())
 ));
 
 self.addEventListener('activate', e => e.waitUntil(
@@ -29,7 +30,8 @@ self.addEventListener('fetch', e => {
   if (url.hostname === 'raw.githubusercontent.com') {
     e.respondWith(caches.open(MEDIA).then(c => c.match(req)).then(hit => hit || fetch(req).then(res => store(e, MEDIA, req, res))));
   } else if (url.origin === location.origin) {
-    const cached = () => caches.open(SHELL).then(c => c.match(req, {ignoreSearch: true}));
+    const cached = () => caches.open(SHELL).then(c => c.match(req, {ignoreSearch: true})
+      .then(hit => hit || (req.mode === 'navigate' ? c.match('./') : undefined)));  // e.g. index.html
     e.respondWith(fetch(req)
       .then(res => res.ok ? store(e, SHELL, req, res) : cached().then(hit => hit || res))
       .catch(() => cached()));

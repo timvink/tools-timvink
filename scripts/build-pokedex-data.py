@@ -14,6 +14,8 @@ Run again when a new generation adds species.
 import csv
 import io
 import json
+import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -30,12 +32,19 @@ def rows(name):
 
 
 def exists(url):
+    """True for 200, False for 404; retries anything else so a hiccup can't drop an animation."""
     req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "pokedex-data-builder"})
-    try:
-        with urllib.request.urlopen(req, timeout=20) as r:
-            return r.status == 200
-    except Exception:
-        return False
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.status == 200
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return False
+        except OSError:
+            pass
+        time.sleep(2 ** attempt)
+    raise RuntimeError(f"could not check {url}")
 
 
 def main():

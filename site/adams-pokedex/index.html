@@ -518,6 +518,7 @@ main{
 .sz-adam .arm{transform-origin:36px 32px;animation: wave-arm 1s ease-in-out 3}
 @keyframes wave-arm{50%{transform:rotate(-40deg)}}
 .sz-ground{height:5px;border-radius:3px;background:rgba(43,35,80,.35)}
+.sz-unknown{display:grid;place-items:center;border-radius:20%;background:rgba(255,255,255,.7);font-weight:700;font-size:clamp(14px, 4vw, 40px)}
 .sz-label{
   margin-top:6px;
   font-size:clamp(14px, 2.3vw, 19px);font-weight:700;line-height:1.15;text-align:center;
@@ -561,6 +562,11 @@ footer{
   line-height:1.6;
 }
 footer a{color:inherit}
+
+@media (max-width: 420px){
+  :root{--card: clamp(84px, 23vw, 200px)}
+  .evo{min-width:28px;margin:0}
+}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
@@ -779,6 +785,10 @@ function audio() {
   if (actx.state !== 'running') actx.resume().catch(() => {});
   return actx;
 }
+function dropAudio() {
+  actx?.close().catch(() => {});
+  actx = null;
+}
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
 
 let token = 0, watchdog;
@@ -969,6 +979,7 @@ let current = 0, evolving = 0;  // evolving: token of the running evolution, 0 w
 
 function showMon(id) {
   current = id;
+  window.PokeAttack?.stop();
   dPoke.classList.remove('glow');  // an evolution that was cut short
   const [name, types] = MONS[id];
   detail.style.setProperty('--tc', colourOf(id));
@@ -1015,7 +1026,10 @@ function openDetail(id, evolveTo) {
 
 function closeDetail() {
   stopSound();
+  if (evolving) dropAudio();  // its chimes are already scheduled
   evolving = 0;
+  sizeReq++;
+  detail.querySelectorAll('.flash').forEach(f => f.remove());
   window.PokeAttack?.stop();
   detail.hidden = true;
   document.body.style.overflow = '';
@@ -1079,6 +1093,7 @@ async function evolve(to) {
   const flash = document.createElement('div');
   flash.className = 'flash';
   flash.addEventListener('animationend', () => flash.remove());
+  flash.addEventListener('animationcancel', () => flash.remove());
   detail.appendChild(flash);
   await sleep(180);
   if (evolving !== t) return;
@@ -1111,7 +1126,8 @@ async function croppedArt(id) {
   img.crossOrigin = 'anonymous';
   img.src = IMG(id);
   await img.decode().catch(() => {});
-  let shape = {el: img, w: img.naturalWidth || 1, h: img.naturalHeight || 1};
+  if (!img.naturalWidth) return null;  // not loaded (offline?): try again next time
+  let shape = {el: img, w: img.naturalWidth, h: img.naturalHeight};
   try {  // trim the empty border, so the visible Pokémon is what gets measured
     const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true});
     c.width = img.naturalWidth; c.height = img.naturalHeight;
@@ -1140,9 +1156,10 @@ function copyOf(el) {
   return c;
 }
 
-let sizeMode = false;
+let sizeMode = false, sizeReq = 0;
 function setSizeMode(on) {
   sizeMode = on;
+  sizeReq++;
   dSize.hidden = !on;
   dPoke.style.visibility = on ? 'hidden' : '';
   $('#dSizeBtn').classList.toggle('on', on);
@@ -1153,13 +1170,14 @@ async function showSize() {
   if (sizeMode) return setSizeMode(false);
   const id = current, monCm = MONS[id][3], name = nameOf(id);
   setSizeMode(true);
+  const req = sizeReq;
   dSize.innerHTML = '';
   const shape = await croppedArt(id);
-  if (current !== id || !sizeMode) return;
+  if (req !== sizeReq) return;  // closed, hidden, toggled or another Pokémon meanwhile
   const stage = $('#dStage'), sceneH = stage.clientHeight - 62, sceneW = stage.clientWidth * .94;
-  const tallest = Math.max(ADAM_CM, monCm), adamW = ADAM_CM * 50 / 110, monW = monCm * shape.w / shape.h;
+  const tallest = Math.max(ADAM_CM, monCm), adamW = ADAM_CM * 50 / 110, monW = monCm * (shape ? shape.w / shape.h : 1);
   const px = Math.min(sceneH / tallest, sceneW / (adamW + monW + tallest * .12));
-  const el = copyOf(shape.el);
+  const el = shape ? copyOf(shape.el) : Object.assign(document.createElement('div'), {className: 'sz-unknown', textContent: '?'});
   el.style.height = `${Math.max(4, monCm * px)}px`;
   el.style.width = `${Math.max(4, monW * px)}px`;
   dSize.innerHTML = `<div class="sz-scene"><div class="sz-item sz-adam">${ADAM_SVG(ADAM_CM * px)}<span class="sz-label">Adam<br>${cm(ADAM_CM)}</span></div>` +
@@ -1200,15 +1218,35 @@ function pickMon() {
   return faves.length && r < .35 ? pick(faves) : 1 + Math.floor(Math.random() * (r < .7 ? 151 : COUNT));
 }
 
-function newRound() {
+// Resolves true once the picture is ready, false if it fails or takes too long (offline).
+const loads = src => new Promise(r => {
+  const i = new Image();
+  i.crossOrigin = 'anonymous';
+  i.onload = () => r(true);
+  i.onerror = () => r(false);
+  setTimeout(() => r(false), 2500);
+  i.src = src;
+});
+
+let gRound = 0;
+async function newRound() {
   clearTimeout(gTimer);
-  let target;
-  do target = pickMon(); while (target === gTarget);
-  const options = [target];
-  while (options.length < 3) {  // pictures from other families, so they look different
-    const id = pickMon();
-    if (!options.some(o => FAMILY[o] === FAMILY[id])) options.push(id);
+  const round = ++gRound, options = [];
+  // three pictures from different families, with names that sound different, that actually load
+  for (let batch = 0; options.length < 3 && batch < 6; batch++) {
+    const tries = Array.from({length: 6}, pickMon);
+    const ok = await Promise.all(tries.map(id => loads(IMG(id))));
+    if (round !== gRound) return;
+    tries.forEach((id, i) => {
+      if (ok[i] && options.length < 3 && !(options.length === 0 && id === gTarget) &&
+          !options.some(o => FAMILY[o] === FAMILY[id] || sayName(o) === sayName(id))) options.push(id);
+    });
   }
+  while (options.length < 3) {  // still offline: show what we have rather than nothing
+    const id = pickMon();
+    if (!options.some(o => FAMILY[o] === FAMILY[id] || sayName(o) === sayName(id))) options.push(id);
+  }
+  const target = options[0];
   options.sort(() => Math.random() - .5);
   gTarget = target;
   gWrong = 0;
@@ -1235,6 +1273,7 @@ function renderStars(added) {
 gOptions.addEventListener('click', e => {
   const b = e.target.closest('.g-opt');
   if (!b) return;
+  clearTimeout(gTimer);  // a repeat of the question must not talk over this answer
   // answered, but the next round may never have been scheduled (speech cut off): go on now
   if (gOptions.classList.contains('done')) return newRound();
   const id = +b.dataset.id;
@@ -1256,7 +1295,10 @@ gOptions.addEventListener('click', e => {
   const next = () => { gTimer = setTimeout(newRound, 600); };
   announce(id, {lead: 'Ja! Dat is', then: party ? () => speak([['Super, Adam!', 'nl-NL']], next) : next});
 });
-$('#gAsk').addEventListener('click', () => gOptions.classList.contains('done') ? newRound() : ask());
+$('#gAsk').addEventListener('click', () => {
+  clearTimeout(gTimer);
+  gOptions.classList.contains('done') ? newRound() : ask();
+});
 
 $('#gameBtn').addEventListener('click', () => {
   game.hidden = false;
@@ -1267,6 +1309,7 @@ $('#gameBtn').addEventListener('click', () => {
 function closeGame() {
   stopSound();
   clearTimeout(gTimer);
+  gRound++;
   game.hidden = true;
   document.body.style.overflow = '';
 }
@@ -1283,9 +1326,9 @@ document.addEventListener('visibilitychange', () => {
   stopSound();
   clearTimeout(gTimer);
   window.PokeAttack?.stop();
+  sizeReq++;
   if (evolving) { evolving = 0; showMon(current); }
-  actx?.close().catch(() => {});
-  actx = null;
+  dropAudio();
 });
 
 /* ---------------- offline ---------------- */
