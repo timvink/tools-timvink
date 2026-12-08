@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Een Pokédex voor een vierjarige: alle 1025 Pokémon, één evolutie-familie per rij. Tik op een Pokémon en hoor zijn naam en zijn geluid.">
+<meta name="description" content="Een Pokédex voor een vierjarige: alle 1025 Pokémon, één evolutie-familie per rij. Tik op een Pokémon en hoor zijn naam; tik nog eens en zie hem bewegen, aanvallen en evolueren.">
 <meta name="theme-color" content="#FFF4DF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Pokédex">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="icon.png">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
-<link rel="preconnect" href="https://play.pokemonshowdown.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
@@ -226,13 +226,12 @@ main{
   flex:none;
   width:var(--arrow);
   height:var(--arrow);
-  margin: 0 calc(var(--gap) * .35);
   color: rgba(43,35,80,.38);
+  transition: transform .15s;
 }
 /* many final forms (Eevee): parent on top, the evolutions wrap below it */
 .node.fan{flex-direction:column;flex:1 1 auto}
 .fan > .kids, .fan .branch{flex-direction:column;align-items:center;width:100%}
-.fan .arrow{transform:rotate(90deg);margin: calc(var(--gap) * .35) 0}
 .grid{
   display:flex;
   flex-wrap:wrap;
@@ -391,58 +390,48 @@ main{
 }
 .up.away{transform:scale(0);opacity:0;pointer-events:none}
 
-/* ---------- mystery overlay ---------- */
-.mystery{
+/* ---------- tapped card: tap again to open ---------- */
+.card.awake{box-shadow: 0 0 0 4px var(--tc), 0 5px 0 rgba(43,35,80,.1); animation: awake 1.4s ease-in-out infinite}
+.card.awake::after{
+  content:"✨";
+  position:absolute;top:-.7em;left:50%;
+  font-size: clamp(18px, calc(var(--card) * .16), 30px);
+  animation: float 1.2s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes awake{50%{box-shadow: 0 0 0 7px color-mix(in srgb, var(--tc) 55%, transparent), 0 5px 0 rgba(43,35,80,.1)}}
+@keyframes float{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-6px) scale(1.15)}}
+.evo{
+  flex:none;
+  display:grid;place-items:center;
+  min-width:44px;min-height:44px;
+  margin: 0 calc(var(--gap) * .2);
+  border-radius:50%;
+}
+.evo:active .arrow{transform:scale(1.3)}
+.fan .evo .arrow{transform:rotate(90deg)}
+
+/* ---------- overlays (big view, game) ---------- */
+.overlay{
   position:fixed;inset:0;z-index:50;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  background:#FFC93C;
   overflow:hidden;
-  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 10px);
 }
+.overlay > *{position:relative}
 .rays{
-  position:absolute;
+  position:absolute!important;
   width:250vmax;height:250vmax;
   left:50%;top:50%;
   margin:-125vmax 0 0 -125vmax;
-  background: repeating-conic-gradient(#FFD966 0 10deg, #FFB82E 10deg 20deg);
-  animation: spin 40s linear infinite;
+  background: repeating-conic-gradient(var(--r1, #FFD966) 0 10deg, var(--r2, #FFB82E) 10deg 20deg);
+  animation: spin 50s linear infinite;
 }
 @keyframes spin{to{transform:rotate(1turn)}}
-.mystery > *:not(.rays){position:relative}
-.m-close{position:absolute!important;top:calc(env(safe-area-inset-top) + 14px);right:16px;background:#fff;font-size:26px}
-.m-ask{
-  font-size:clamp(34px, 7vw, 64px);
-  font-weight:700;
-  color:#fff;
-  text-shadow: 0 4px 0 rgba(43,35,80,.25);
-  margin:0;
-}
-.m-stage{
-  width:min(62vmin, 520px);
-  aspect-ratio:1;
-  display:grid;place-items:center;
-  cursor:pointer;
-}
-.m-stage img{
-  width:100%;height:100%;
-  object-fit:contain;
-  filter: brightness(0) drop-shadow(0 0 0 #fff) drop-shadow(0 8px 0 rgba(43,35,80,.25));
-  transition: filter .6s, opacity .3s;
-  animation: wobble 1.6s ease-in-out infinite;
-  opacity:0;
-}
-.m-stage img.in{opacity:1}
-.m-stage.err img{display:none}
-.m-stage.err::after{content:"?";font-size:min(40vmin, 330px);font-weight:700;color:#2B2350}
-.mystery.shown .m-stage img{
-  filter: drop-shadow(0 10px 4px rgba(43,35,80,.3));
-  animation: reveal .8s cubic-bezier(.3,1.6,.5,1);
-}
-@keyframes wobble{50%{transform:rotate(-4deg) scale(1.03)}}
-@keyframes reveal{from{transform:scale(.6)}}
-.m-name{
+.x-close{position:absolute!important;top:calc(env(safe-area-inset-top) + 12px);right:14px;background:#fff;font-size:26px;z-index:2}
+.pill{
   --tc:#FF5A5F;
-  font-size:clamp(40px, 9vw, 90px);
+  font-size:clamp(34px, 7.5vw, 76px);
   font-weight:700;
   line-height:1.2;
   padding: 0 .45em;
@@ -451,20 +440,118 @@ main{
   box-shadow: 0 6px 0 rgba(43,35,80,.2);
   white-space:nowrap;
 }
-.m-name:empty{visibility:hidden}
-.m-name.wave span{display:inline-block;animation:letter .6s calc(var(--i) * 60ms) both}
-.m-hint{font-size:60px;animation:tapme 1s ease-in-out infinite;height:1.2em}
-@keyframes tapme{50%{transform:translateY(-14px)}}
-.m-again{
-  margin-top:10px;
-  padding:14px 30px;
+.pill.wave span{display:inline-block;animation:letter .6s calc(var(--i) * 60ms) both}
+
+/* big view */
+.detail{
+  --r1: color-mix(in srgb, var(--tc) 28%, #fff);
+  --r2: color-mix(in srgb, var(--tc) 44%, #fff);
+  background:var(--r2);
+  gap:clamp(6px, 1.4vh, 14px);
+}
+.d-stage{
+  width:min(86vw, 50vh, 440px);
+  aspect-ratio:1;
+  display:grid;place-items:center;
+  cursor:pointer;
+}
+.d-stage::before{  /* soft ground shadow */
+  content:"";position:absolute;left:22%;right:22%;bottom:6%;height:9%;
+  border-radius:50%;background:rgba(43,35,80,.16);filter:blur(4px);
+}
+.d-poke{position:relative;display:grid;place-items:center;width:100%;height:100%}
+.d-poke img{max-width:100%;max-height:100%;opacity:0;transition:opacity .25s, filter .35s}
+.d-poke img.in{opacity:1}
+.d-poke img.pix{image-rendering:pixelated}
+.d-poke img.hd{width:92%;height:92%;object-fit:contain;filter: drop-shadow(0 8px 4px rgba(43,35,80,.25))}
+.d-poke.hop img{animation:hop .7s cubic-bezier(.3,.7,.4,1.2);transform-origin:50% 92%}
+.d-poke.lunge{animation:lunge .9s cubic-bezier(.3,.7,.3,1)}
+@keyframes lunge{20%{transform:translate(9%,4%) scale(.94)}45%{transform:translate(-16%,-8%) scale(1.1)}70%{transform:none}}
+.d-poke.glow img{filter: brightness(0) invert(1) drop-shadow(0 0 14px #fff) drop-shadow(0 0 30px var(--tc))}
+.d-poke.swap{animation:swap .18s ease-out}
+@keyframes swap{from{transform:scale(.82)}}
+.d-poke.born img{animation: reveal .8s cubic-bezier(.3,1.6,.5,1)}
+@keyframes reveal{from{transform:scale(.6)}}
+.d-types{display:flex;gap:8px}
+.d-types span{
+  font-size:clamp(15px, 2.4vw, 20px);font-weight:700;
+  padding:4px 12px 4px 8px;border-radius:999px;
+  background: color-mix(in srgb, var(--c) 30%, #fff);
+  border:2px solid #fff;
+}
+.d-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.d-btn{
+  padding:12px 22px;
   border-radius:999px;
   background:#fff;
-  font-size:clamp(22px, 3.4vw, 30px);
+  font-size:clamp(19px, 3vw, 26px);
   font-weight:700;
   box-shadow:0 5px 0 rgba(43,35,80,.2);
+  transition: transform .12s;
 }
-.m-again:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(43,35,80,.2)}
+.d-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(43,35,80,.2)}
+.d-btn.on{background:var(--ink);color:#fff}
+.d-family{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:min(96vw, 720px)}
+.d-fam{
+  position:relative;
+  width:clamp(52px, 9vmin, 76px);aspect-ratio:1;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 3px 0 rgba(43,35,80,.15);
+  opacity:.75;
+}
+.d-fam img{width:100%;height:100%;object-fit:contain;padding:5px}
+.d-fam.on{opacity:1;box-shadow:0 0 0 4px var(--tc), 0 3px 0 rgba(43,35,80,.15)}
+.d-fam.next{opacity:1}
+.d-fam.next::after{content:"✨";position:absolute;top:-8px;right:-6px;font-size:20px;animation:beat 1.2s ease-in-out infinite}
+#attackCanvas{position:fixed!important;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.flash{position:fixed!important;inset:0;background:#fff;pointer-events:none;z-index:4;animation:flash .7s ease-out forwards}
+@keyframes flash{from{opacity:0}25%{opacity:.75}to{opacity:0}}
+
+/* how big? */
+.d-size{position:absolute!important;inset:0;display:flex;flex-direction:column;justify-content:flex-end}
+.sz-scene{display:flex;align-items:flex-end;justify-content:center;gap:6%;flex:1;min-height:0;padding-bottom:4px}
+.sz-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
+.sz-item svg, .sz-item canvas, .sz-item img{display:block;max-width:none}
+.sz-mon canvas, .sz-mon img{animation: grow .9s cubic-bezier(.3,1.5,.5,1) both;transform-origin:50% 100%;filter: drop-shadow(0 6px 3px rgba(43,35,80,.25))}
+@keyframes grow{from{transform:scale(.1)}}
+.sz-adam .arm{transform-origin:36px 32px;animation: wave-arm 1s ease-in-out 3}
+@keyframes wave-arm{50%{transform:rotate(-40deg)}}
+.sz-ground{height:5px;border-radius:3px;background:rgba(43,35,80,.35)}
+.sz-label{
+  margin-top:6px;
+  font-size:clamp(14px, 2.3vw, 19px);font-weight:700;line-height:1.15;text-align:center;
+  background:#fff;border-radius:12px;padding:3px 9px;
+  white-space:nowrap;
+}
+
+/* where is ...? */
+.game{background:#FFC93C;gap:clamp(10px, 2.5vh, 26px)}
+.g-stars{min-height:1.3em;font-size:clamp(24px, 4vw, 36px);letter-spacing:2px;text-shadow:0 3px 0 rgba(43,35,80,.2)}
+.g-stars .new{display:inline-block;animation:popin .6s cubic-bezier(.3,1.6,.5,1)}
+.g-ask{display:flex;align-items:center;gap:.3em;flex-wrap:wrap;justify-content:center;max-width:96vw}
+.g-ask .lead{font-size:clamp(30px, 6vw, 60px);font-weight:700;color:#fff;text-shadow:0 4px 0 rgba(43,35,80,.25)}
+.g-ask .speaker{font-size:clamp(28px, 5vw, 46px)}
+.g-options{display:flex;flex-wrap:wrap;gap:clamp(10px, 2.5vw, 26px);justify-content:center}
+.g-opt{
+  width:min(29vw, 33vh, 300px);
+  aspect-ratio:1;
+  border-radius:28%;
+  background:#fff;
+  box-shadow:0 7px 0 rgba(43,35,80,.2);
+  padding:6%;
+  transition: opacity .3s, transform .3s;
+}
+@media (max-width: 540px){ .g-opt{width:min(42vw, 28vh)} }
+.g-opt img{width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s}
+.g-opt img.in{opacity:1}
+.g-opt.wrong{animation:nope .45s;opacity:.35;pointer-events:none}
+@keyframes nope{20%,60%{transform:translateX(-7%) rotate(-4deg)}40%,80%{transform:translateX(7%) rotate(4deg)}}
+.g-opt.right{animation:win .9s cubic-bezier(.3,1.6,.5,1);box-shadow:0 0 0 6px #5DBB3F, 0 7px 0 rgba(43,35,80,.2)}
+@keyframes win{30%{transform:scale(1.15) rotate(-4deg)}60%{transform:scale(1.08) rotate(3deg)}}
+.g-opt.hint{animation:hint 1.1s ease-in-out infinite}
+@keyframes hint{50%{transform:scale(1.07)}}
+.g-options.done .g-opt:not(.right){opacity:.25}
 
 footer{
   text-align:center;
@@ -484,7 +571,7 @@ footer a{color:inherit}
 
 <header>
   <h1 class="title" id="title" aria-label="Adams Pokédex"></h1>
-  <p class="hello">Tik op een Pokémon! <span class="hand">👆</span></p>
+  <p class="hello">Tik op een Pokémon! <span class="hand">👆</span> Nog een keer? Dan komt hij tot leven! ✨</p>
 </header>
 
 <section class="friends" aria-label="Adams vriendjes">
@@ -494,7 +581,7 @@ footer a{color:inherit}
 
 <nav class="bar" id="bar">
   <div class="bar-row">
-    <button class="round mystery-btn" id="mysteryBtn" aria-label="Wie is dat?">?</button>
+    <button class="round mystery-btn" id="gameBtn" aria-label="Waar is…?">?</button>
     <div class="types" id="types"></div>
     <button class="round search-btn" id="searchBtn" aria-label="Zoeken">🔍</button>
   </div>
@@ -507,52 +594,70 @@ footer a{color:inherit}
 <main id="list"></main>
 
 <footer>
-  Plaatjes, geluiden en gegevens: <a href="https://pokeapi.co/">PokéAPI</a> en <a href="https://pokemonshowdown.com/">Pokémon Showdown</a><br>
+  Plaatjes, bewegende Pokémon en gegevens: <a href="https://pokeapi.co/">PokéAPI</a> en <a href="https://pokemonshowdown.com/">Pokémon Showdown</a><br>
   Pokémon © Nintendo, Creatures en GAME FREAK. Een fanproject voor Adam.
 </footer>
 
 <button class="round up away" id="up" aria-label="Naar boven">⬆️</button>
 
-<div class="mystery" id="mystery" hidden>
+<div class="overlay detail" id="detail" hidden>
   <div class="rays"></div>
-  <button class="round m-close" id="mClose" aria-label="Sluiten">✕</button>
-  <p class="m-ask">Wie is dat?</p>
-  <div class="m-stage" id="mStage"><img id="mImg" alt="" crossorigin="anonymous" draggable="false"></div>
-  <div class="m-name" id="mName"></div>
-  <div class="m-hint" id="mHint">👆</div>
-  <button class="m-again" id="mAgain">🎲 Nog een!</button>
+  <button class="round x-close" id="dClose" aria-label="Sluiten">✕</button>
+  <div class="d-stage" id="dStage">
+    <div class="d-poke" id="dPoke"><img id="dImg" alt="" crossorigin="anonymous" draggable="false"></div>
+    <div class="d-size" id="dSize" hidden></div>
+  </div>
+  <div class="pill" id="dName"></div>
+  <div class="d-types" id="dTypes"></div>
+  <div class="d-actions">
+    <button class="d-btn" id="dAttack"></button>
+    <button class="d-btn" id="dSizeBtn">📏 Hoe groot?</button>
+    <button class="d-btn" id="dEvolve">✨ Evolueer!</button>
+  </div>
+  <div class="d-family" id="dFamily"></div>
+  <canvas id="attackCanvas"></canvas>
+</div>
+
+<div class="overlay game" id="game" hidden>
+  <div class="rays"></div>
+  <button class="round x-close" id="gClose" aria-label="Sluiten">✕</button>
+  <div class="g-stars" id="gStars"></div>
+  <button class="g-ask" id="gAsk"><span class="lead">Waar is</span> <span class="pill" id="gName"></span> <span class="speaker">🔊</span></button>
+  <div class="g-options" id="gOptions"></div>
 </div>
 
 <div id="fx"></div>
 
 <script src="data.js"></script>
+<script src="attacks.js"></script>
 <script>
 "use strict";
 const {mons: MONS, families: FAMILIES} = window.DEX;
 const IMG = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
-const CRY_OGG = id => `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${id}.ogg`;
-const CRY_MP3 = id => `https://play.pokemonshowdown.com/audio/cries/${MONS[id][2]}.mp3`;
+const ANIM = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${id}.gif`;
+const STILL = new Set(window.DEX.still);  // no moving sprite: show the artwork
+const ADAM_CM = 110;  // Adam's height in cm, for the size comparison
 
-// type: [colour, emoji, Dutch name]
+// type: [colour, emoji, Dutch name, attack name]
 const TYPES = {
-  normal:   ['#A8A77A', '🐾', 'Normaal'],
-  fire:     ['#EE8130', '🔥', 'Vuur'],
-  water:    ['#6390F0', '💧', 'Water'],
-  grass:    ['#7AC74C', '🌿', 'Gras'],
-  electric: ['#F7D02C', '⚡', 'Elektrisch'],
-  ice:      ['#96D9D6', '❄️', 'IJs'],
-  fighting: ['#C22E28', '🥊', 'Vechten'],
-  poison:   ['#A33EA1', '🧪', 'Gif'],
-  ground:   ['#E2BF65', '🏜️', 'Grond'],
-  flying:   ['#A98FF3', '🪶', 'Vliegend'],
-  psychic:  ['#F95587', '🔮', 'Psychisch'],
-  bug:      ['#A6B91A', '🐛', 'Insect'],
-  rock:     ['#B6A136', '🪨', 'Steen'],
-  ghost:    ['#735797', '👻', 'Geest'],
-  dragon:   ['#6F35FC', '🐉', 'Draak'],
-  dark:     ['#705746', '🌙', 'Duister'],
-  steel:    ['#B7B7CE', '⚙️', 'Staal'],
-  fairy:    ['#D685AD', '🧚', 'Fee'],
+  normal:   ['#A8A77A', '🐾', 'Normaal', 'Kopstoot'],
+  fire:     ['#EE8130', '🔥', 'Vuur', 'Vuurstraal'],
+  water:    ['#6390F0', '💧', 'Water', 'Waterkanon'],
+  grass:    ['#7AC74C', '🌿', 'Gras', 'Bladerstorm'],
+  electric: ['#F7D02C', '⚡', 'Elektrisch', 'Bliksemschicht'],
+  ice:      ['#96D9D6', '❄️', 'IJs', 'IJsstraal'],
+  fighting: ['#C22E28', '🥊', 'Vechten', 'Karateslag'],
+  poison:   ['#A33EA1', '🧪', 'Gif', 'Gifwolk'],
+  ground:   ['#E2BF65', '🏜️', 'Grond', 'Aardbeving'],
+  flying:   ['#A98FF3', '🪶', 'Vliegend', 'Windvlaag'],
+  psychic:  ['#F95587', '🔮', 'Psychisch', 'Psychische golf'],
+  bug:      ['#A6B91A', '🐛', 'Insect', 'Insectenzwerm'],
+  rock:     ['#B6A136', '🪨', 'Steen', 'Steenregen'],
+  ghost:    ['#735797', '👻', 'Geest', 'Schaduwbal'],
+  dragon:   ['#6F35FC', '🐉', 'Draak', 'Drakenadem'],
+  dark:     ['#705746', '🌙', 'Duister', 'Duistere klauw'],
+  steel:    ['#B7B7CE', '⚙️', 'Staal', 'Stalen staart'],
+  fairy:    ['#D685AD', '🧚', 'Fee', 'Feeënstof'],
 };
 
 // Spoken names where the speech voice trips over the written one. Add more here.
@@ -572,13 +677,17 @@ const FAVE_KEY = 'adams-pokedex-friends';
 let faves = [];
 try { faves = JSON.parse(localStorage.getItem(FAVE_KEY)) || []; } catch {}
 const saveFaves = () => { try { localStorage.setItem(FAVE_KEY, JSON.stringify(faves)); } catch {} };
+// Ask the browser not to clear this app's storage (hearts, cached pictures) when space runs low.
+const keepStorage = () => navigator.storage?.persist?.().catch(() => {});
+if (faves.length) keepStorage();
 
 /* ---------------- rendering ---------------- */
 const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.5S2 14.3 2 7.6A5.1 5.1 0 0 1 12 5.2a5.1 5.1 0 0 1 10 2.4c0 6.7-10 12.9-10 12.9z"/></svg>';
-const ARROW = '<svg class="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 20h24M21 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const arrow = (from, to = '') => `<button class="evo" data-from="${from}" data-to="${to}" aria-label="Evolueer">` +
+  '<svg class="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 20h24M21 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
 
 function card(id) {
-  const [name, types, , rarity] = MONS[id];
+  const [name, types, rarity] = MONS[id];
   const cls = ['card', rarity ? 'legend' : '', faves.includes(id) ? 'fave' : ''].join(' ');
   return `<div class="${cls}" data-id="${id}" role="button" aria-label="${name}" style="--tc:${colourOf(id)}">` +
     `<span class="art"><img src="${IMG(id)}" alt="" loading="lazy" decoding="async" crossorigin="anonymous" draggable="false"></span>` +
@@ -593,13 +702,19 @@ function card(id) {
 // other branches stack, so Silcoon -> Beautifly and Cascoon -> Dustox keep their own line.
 function tree([id, ...kids]) {
   if (kids.length > 2 && kids.every(k => k.length === 1)) {
-    return `<div class="node fan">${card(id)}<div class="kids"><div class="branch">${ARROW}<div class="grid">${kids.map(k => card(k[0])).join('')}</div></div></div></div>`;
+    return `<div class="node fan">${card(id)}<div class="kids"><div class="branch">${arrow(id)}<div class="grid">${kids.map(k => card(k[0])).join('')}</div></div></div></div>`;
   }
-  const branches = kids.map(k => `<div class="branch">${ARROW}${tree(k)}</div>`).join('');
+  const branches = kids.map(k => `<div class="branch">${arrow(id, k[0])}${tree(k)}</div>`).join('');
   return `<div class="node">${card(id)}${kids.length ? `<div class="kids">${branches}</div>` : ''}</div>`;
 }
 
 const flat = ([id, ...kids]) => [id, ...kids.flatMap(flat)];
+const KIDS = {}, FAMILY = {};  // id -> ids it evolves into; id -> its whole family in tree order
+for (const f of FAMILIES) {
+  const ids = flat(f);
+  for (const i of ids) FAMILY[i] = ids;
+  (function walk([id, ...kids]) { KIDS[id] = kids.map(k => k[0]); kids.forEach(walk); })(f);
+}
 const leaf = node => node.length === 1 ? node[0] : leaf(node[node.length - 1]);
 
 const list = $('#list');
@@ -654,9 +769,8 @@ function utter(text, lang) {
   return u;
 }
 
-// Sounds go through one AudioContext that is woken on a tap and then kept running, so a
-// cry never has to switch the speaker on (that switch is the click), and each cry fades in
-// and out. PokéAPI serves the cries with CORS, which Web Audio needs.
+// One AudioContext for the soft chimes, woken on a tap. iPadOS can hand back a silent one
+// after the app was hidden, so it is dropped then (see visibilitychange) and rebuilt here.
 let actx;
 function audio() {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -667,125 +781,32 @@ function audio() {
 }
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
 
-// Cries are mastered far louder or softer than the voice (Charizard is ~7 dB above it,
-// Fuecoco ~4 dB below), so each one is levelled to the voice, with a limiter catching peaks.
-const CRY_LEVEL = .155;  // lands cries at the voice's loudness (about -13.5 dBFS) after the limiter; raise for louder cries
-function loudness(buf) {  // RMS of the loudest 30% of 20 ms windows
-  const d = buf.getChannelData(0), win = Math.round(buf.sampleRate * .02), power = [];
-  for (let i = 0; i + win <= d.length; i += win) {
-    let sum = 0;
-    for (let k = i; k < i + win; k++) sum += d[k] * d[k];
-    power.push(sum / win);
-  }
-  power.sort((a, b) => b - a);
-  const top = power.slice(0, Math.max(1, Math.floor(power.length * .3)));
-  return Math.sqrt(top.reduce((a, b) => a + b, 0) / top.length);
-}
-
-let limiter;
-function cryOutput() {
-  if (!limiter) {
-    limiter = actx.createDynamicsCompressor();
-    limiter.threshold.value = -6;
-    limiter.knee.value = 0;
-    limiter.ratio.value = 20;
-    limiter.attack.value = .002;
-    limiter.release.value = .1;
-    limiter.connect(actx.destination);
-  }
-  return limiter;
-}
-
-const cries = new Map();  // id -> Promise<{buf, gain} | null>, the last few only
-function loadCry(id) {
-  if (!cries.has(id)) {
-    if (cries.size > 30) cries.delete(cries.keys().next().value);
-    cries.set(id, fetch(CRY_OGG(id))
-      .then(r => r.ok ? r.arrayBuffer() : null)
-      .then(b => b && actx.decodeAudioData(b))
-      .then(buf => buf && {buf, gain: Math.min(4, CRY_LEVEL / Math.max(loudness(buf), 1e-4))})
-      .catch(() => null)
-      .then(cry => { if (!cry) cries.delete(id); return cry; }));  // retry on the next tap
-  }
-  return cries.get(id);
-}
-
-// Backup when a cry can't be decoded or the context is interrupted: a plain <audio> with
-// Showdown's MP3. iPadOS lets it play after the name only if play() was first called during
-// the tap, so every tap primes it, muted.
-const cryEl = new Audio();
-cryEl.preload = 'auto';
-let token = 0, cryToken = -1, playing = null, watchdog;
-
+let token = 0, watchdog;
 function stopSound() {
   token++;
   clearTimeout(watchdog);
   synth?.cancel();
-  cryEl.pause();
-  if (playing) {
-    const {src, gain, start} = playing, now = actx.currentTime;
-    if (start > now) {
-      src.stop();
-    } else {
-      gain.gain.cancelScheduledValues(now);  // drop the fade-in/out still ahead
-      gain.gain.setValueAtTime(gain.gain.value, now);
-      gain.gain.setTargetAtTime(0, now, .012);
-      src.stop(now + .1);
-    }
-    playing = null;
-  }
 }
 
-async function playCry(t, id) {
-  if (t !== token || cryToken === t) return;
-  cryToken = t;
-  clearTimeout(watchdog);
-  // a stalled download falls through to the MP3 instead of leaving him waiting
-  const cry = await Promise.race([loadCry(id), new Promise(r => setTimeout(r, 1200, null))]);
-  if (t !== token) return;
-  if (cry && actx?.state === 'running') {
-    const src = actx.createBufferSource(), gain = actx.createGain();
-    const start = actx.currentTime + .01, end = start + cry.buf.duration;
-    src.buffer = cry.buf;
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(cry.gain, start + .015);
-    gain.gain.setValueAtTime(cry.gain, Math.max(start + .015, end - .02));
-    gain.gain.linearRampToValueAtTime(0, end);
-    src.connect(gain).connect(cryOutput());
-    src.start(start);
-    playing = {src, gain, start};
-  } else {
-    cryEl.currentTime = 0;
-    cryEl.muted = false;
-    cryEl.play().catch(() => {});
-  }
-}
-
-function announce(id, lead) {
+// Speech: parts are [text, lang] pairs; `done` runs once when the last one has been said.
+function speak(parts, done) {
   stopSound();
   const t = token;
-  if (audio()) loadCry(id);
-  cryEl.muted = true;
-  cryEl.src = CRY_MP3(id);
-  cryEl.play().catch(() => {});
-  cryEl.pause();
-  if (!synth) return playCry(t, id);
-  const name = SAY[id] || nameOf(id);
-  if (lead) synth.speak(utter(lead, 'nl-NL'));
-  const u = utter(name, 'en-US');
-  // The cry follows the name. If speech never reports its end, a watchdog takes over,
-  // timed from when the name starts so a slow voice is not talked over.
-  const next = () => playCry(t, id);
-  u.onstart = () => { clearTimeout(watchdog); watchdog = setTimeout(next, 1500 + 120 * name.length); };
-  u.onend = u.onerror = () => setTimeout(next, 150);
-  synth.speak(u);
-  watchdog = setTimeout(next, 4000 + (lead ? 1500 : 0));  // speech never started
+  let fired = false;
+  const finish = () => { if (fired || t !== token) return; fired = true; clearTimeout(watchdog); done?.(); };
+  if (!synth) return done && setTimeout(finish, 300);
+  parts.forEach(([text, lang], i) => {
+    const u = utter(text, lang);
+    if (i === parts.length - 1) u.onend = u.onerror = finish;
+    synth.speak(u);
+  });
+  if (done) watchdog = setTimeout(finish, 2500 + 1500 * parts.length);  // in case speech never reports its end
 }
-
-function sayDutch(text) {
-  stopSound();
-  synth?.speak(utter(text, 'nl-NL'));
-}
+const sayName = id => SAY[id] || nameOf(id);
+const sayDutch = text => speak([[text, 'nl-NL']]);
+// A Pokémon's name in the English voice, optionally wrapped in Dutch words.
+const announce = (id, {lead, after, then} = {}) =>
+  speak([lead && [lead, 'nl-NL'], [sayName(id), 'en-US'], after && [after, 'nl-NL']].filter(Boolean), then);
 
 // Soft sine chimes. The linear 25 ms fade-in and the smooth tail keep them click-free.
 function tone(freqs, {gap = .09, dur = .3, vol = .06} = {}) {
@@ -832,6 +853,9 @@ function wave(el) {
 /* ---------------- interactions ---------------- */
 function tapCard(cardEl) {
   const id = +cardEl.dataset.id;
+  if (cardEl.classList.contains('awake')) return openDetail(id);
+  document.querySelectorAll('.card.awake').forEach(c => c.classList.remove('awake'));
+  cardEl.classList.add('awake');
   announce(id);
   restart(cardEl, 'hop');
   wave(cardEl.querySelector('.name'));
@@ -850,6 +874,7 @@ function toggleFave(id, heartEl) {
     const [x, y] = centre(heartEl);
     burst(x, y, {n: 9, dist: 70, chars: ['♥'], colours: ['#FF4D7D', '#FF8FB1', '#FFC2D4']});
     sayDutch('Vriendje!');
+    keepStorage();
   } else {
     stopSound();
     tone([523, 392], {gap: .1});
@@ -862,6 +887,8 @@ document.addEventListener('click', e => {
   if (heart) return toggleFave(+heart.closest('.card').dataset.id, heart);
   const cardEl = e.target.closest('.card');
   if (cardEl) return tapCard(cardEl);
+  const evo = e.target.closest('.evo');
+  if (evo) return openDetail(+evo.dataset.from, +evo.dataset.to || pick(KIDS[+evo.dataset.from]));
 });
 
 $('#title').addEventListener('click', () => {
@@ -936,64 +963,326 @@ addEventListener('scroll', () => {
 }, {passive: true});
 up.addEventListener('click', () => scrollTo({top: 0, behavior: 'smooth'}));
 
-/* ---------------- who is that? ---------------- */
-const mystery = $('#mystery'), mImg = $('#mImg'), mName = $('#mName');
-let mysteryId = 0;
+/* ---------------- big view: a moving Pokémon, attack, evolve, how big ---------------- */
+const detail = $('#detail'), dPoke = $('#dPoke'), dImg = $('#dImg'), dName = $('#dName'), dSize = $('#dSize');
+let current = 0, evolving = 0;  // evolving: token of the running evolution, 0 when idle
 
-function newMystery() {
-  let id;
-  do {  // his friends and the first 151 come up more often than the obscure ones
-    const r = Math.random();
-    id = faves.length && r < .35 ? pick(faves) : 1 + Math.floor(Math.random() * (r < .65 ? 151 : COUNT));
-  } while (id === mysteryId);
-  mysteryId = id;
-  mystery.classList.remove('shown');
-  mImg.classList.remove('in');
-  mImg.src = IMG(id);
-  mName.textContent = '';
-  delete mName.dataset.split;
-  $('#mStage').classList.remove('err');
-  $('#mHint').style.visibility = '';
-  sayDutch('Wie is dat?');
-  tone([392, 494, 587], {gap: .11});
+function showMon(id) {
+  current = id;
+  const [name, types] = MONS[id];
+  detail.style.setProperty('--tc', colourOf(id));
+  dImg.classList.remove('in', 'pix');
+  dImg.classList.add('hd');
+  dImg.removeAttribute('style');
+  dImg.src = IMG(id);  // usually cached from the list, so something shows at once
+  if (!STILL.has(id)) {
+    // Then the moving sprite. It is small (Pikachu is 60 px): scale it up with crisp pixels.
+    const gif = new Image();
+    gif.crossOrigin = 'anonymous';
+    gif.onload = () => {
+      if (current !== id || evolving) return;
+      const k = Math.min(6, $('#dStage').clientWidth * .82 / Math.max(gif.naturalWidth, gif.naturalHeight));
+      dImg.classList.replace('hd', 'pix');
+      dImg.style.width = `${gif.naturalWidth * k}px`;
+      dImg.style.height = `${gif.naturalHeight * k}px`;
+      dImg.src = gif.src;
+    };
+    gif.src = ANIM(id);
+  }
+  dName.style.setProperty('--tc', colourOf(id));
+  dName.textContent = name;
+  delete dName.dataset.split;
+  wave(dName);
+  $('#dTypes').innerHTML = types.map(t => `<span style="--c:${TYPES[t][0]}">${TYPES[t][1]} ${TYPES[t][2]}</span>`).join('');
+  $('#dAttack').textContent = `${TYPES[types[0]][1]} Aanval!`;
+  $('#dEvolve').hidden = !KIDS[id].length;
+  const fam = FAMILY[id];
+  $('#dFamily').innerHTML = fam.length < 2 ? '' : fam.map(i =>
+    `<button class="d-fam${i === id ? ' on' : ''}${KIDS[id].includes(i) ? ' next' : ''}" data-id="${i}" aria-label="${nameOf(i)}">` +
+    `<img src="${IMG(i)}" alt="" crossorigin="anonymous" draggable="false"></button>`).join('');
+  setSizeMode(false);
 }
 
-function reveal() {
-  if (!mImg.classList.contains('in') && !$('#mStage').classList.contains('err')) return;
-  if (mystery.classList.contains('shown')) return announce(mysteryId);
-  mystery.classList.add('shown');
-  $('#mHint').style.visibility = 'hidden';
-  mName.style.setProperty('--tc', colourOf(mysteryId));
-  mName.textContent = nameOf(mysteryId);
-  wave(mName);
-  announce(mysteryId, 'Het is');
-  tone([523, 659, 784, 1047], {gap: .09, dur: .4});
-  const [x, y] = centre($('#mStage'));
-  burst(x, y, {n: 40, dist: Math.min(innerWidth, innerHeight) * .5, chars: ['★', '●', '■', '▲', '♥'],
-               colours: ['#FF5A5F', '#21B6C9', '#5DBB3F', '#8C6BF0', '#fff', colourOf(mysteryId)], size: [16, 34], t: 1.2});
-}
-
-$('#mysteryBtn').addEventListener('click', () => {
-  mystery.hidden = false;
+function openDetail(id, evolveTo) {
+  detail.hidden = false;
   document.body.style.overflow = 'hidden';
-  newMystery();
-});
-$('#mStage').addEventListener('click', reveal);
-$('#mAgain').addEventListener('click', newMystery);
-function closeMystery() {
+  showMon(id);
+  if (evolveTo) return evolve(evolveTo);
+  announce(id);
+  tone([523, 784], {gap: .08});
+}
+
+function closeDetail() {
   stopSound();
-  mystery.hidden = true;
+  evolving = 0;
+  window.PokeAttack?.stop();
+  detail.hidden = true;
+  document.body.style.overflow = '';
+  document.querySelectorAll('.card.awake').forEach(c => c.classList.remove('awake'));
+}
+
+function pokeTap() {
+  if (evolving) return;
+  setSizeMode(false);
+  restart(dPoke, 'hop');
+  wave(dName);
+  announce(current);
+}
+
+function attack() {
+  if (evolving) return;
+  const type = typesOf(current)[0];
+  setSizeMode(false);
+  restart(dPoke, 'lunge');
+  announce(current, {after: TYPES[type][3] + '!'});
+  const r = dPoke.getBoundingClientRect();
+  window.PokeAttack?.play(type, {
+    canvas: $('#attackCanvas'),
+    from: {x: r.left + r.width / 2, y: r.top + r.height / 2},
+    to: {x: innerWidth * .14, y: Math.max(40, r.top + r.height * .25)},
+    shakeEl: $('#dStage'),
+  });
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const preload = src => new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = i.onerror = r; i.src = src; });
+
+// A white, glowing shape switches between the two forms faster and faster, then pops open.
+async function evolve(to) {
+  if (evolving) return;
+  const from = current, t = evolving = Date.now();
+  window.PokeAttack?.stop();
+  setSizeMode(false);
+  $('#dEvolve').hidden = true;
+  speak([[sayName(from), 'en-US'], ['wordt…', 'nl-NL']]);
+  if (!STILL.has(to)) preload(ANIM(to));
+  // a cold download can take seconds: wait a moment at most, the glow hides the rest
+  await Promise.race([Promise.all([preload(IMG(from)), preload(IMG(to))]), sleep(1200)]);
+  if (evolving !== t) return;
+  dImg.removeAttribute('style');
+  dImg.classList.remove('pix');
+  dImg.classList.add('hd', 'in');
+  dImg.src = IMG(from);
+  dPoke.classList.add('glow');
+  tone([392, 523, 659, 784, 1047, 1319], {gap: .45, dur: .5, vol: .045});
+  let showTo = false;
+  for (const ms of [520, 440, 370, 310, 260, 220, 190, 160, 140, 125, 115, 110]) {
+    await sleep(ms);
+    if (evolving !== t) return;
+    showTo = !showTo;
+    dImg.src = IMG(showTo ? to : from);
+    restart(dPoke, 'swap');
+  }
+  await sleep(160);
+  if (evolving !== t) return;
+  const flash = document.createElement('div');
+  flash.className = 'flash';
+  flash.addEventListener('animationend', () => flash.remove());
+  detail.appendChild(flash);
+  await sleep(180);
+  if (evolving !== t) return;
+  evolving = 0;
+  dPoke.classList.remove('glow');
+  showMon(to);
+  restart(dPoke, 'born');
+  const [x, y] = centre(dPoke);
+  burst(x, y, {n: 36, dist: Math.min(innerWidth, innerHeight) * .45, chars: ['★', '✦', '●', '♥'],
+               colours: ['#fff', '#FFD43B', '#FF6B9D', colourOf(to)], size: [16, 34], t: 1.2});
+  tone([523, 659, 784, 1047], {gap: .09, dur: .4});
+  announce(to);
+}
+
+/* how big: Adam next to the Pokémon, both to scale */
+const ADAM_SVG = h => `<svg viewBox="0 0 50 110" style="height:${h}px;width:${h * 50 / 110}px" aria-hidden="true">
+  <g fill="#2B2350"><circle cx="25" cy="14" r="11"/><path d="M15 8q3-9 12-7 7 1 9 7-6-3-11-1-6 2-10 1z"/>
+  <rect x="14" y="27" width="22" height="38" rx="9"/><rect x="15" y="60" width="8.5" height="46" rx="4.2"/><rect x="26.5" y="60" width="8.5" height="46" rx="4.2"/>
+  <path d="M15 33l-7 20" stroke="#2B2350" stroke-width="7" stroke-linecap="round"/>
+  <path class="arm" d="M36 32l7 20" stroke="#2B2350" stroke-width="7" stroke-linecap="round"/></g>
+  <circle cx="21" cy="13" r="1.6" fill="#fff"/><circle cx="29" cy="13" r="1.6" fill="#fff"/>
+  <path d="M20.5 18q4.5 3.5 9 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M25 37l2 4.2 4.6.6-3.3 3.2.8 4.6-4.1-2.2-4.1 2.2.8-4.6-3.3-3.2 4.6-.6z" fill="#FFD43B"/></svg>`;
+const cm = n => n < 100 ? `${n} cm` : `${(n / 100).toLocaleString('nl-NL', {maximumFractionDigits: 2})} m`;
+const shapes = new Map();  // id -> {el, w, h}: the artwork trimmed to the Pokémon itself
+
+async function croppedArt(id) {
+  if (shapes.has(id)) return shapes.get(id);
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = IMG(id);
+  await img.decode().catch(() => {});
+  let shape = {el: img, w: img.naturalWidth || 1, h: img.naturalHeight || 1};
+  try {  // trim the empty border, so the visible Pokémon is what gets measured
+    const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true});
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    g.drawImage(img, 0, 0);
+    const {data} = g.getImageData(0, 0, c.width, c.height);
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+      if (data[(y * c.width + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 >= 0) {
+      const out = document.createElement('canvas');
+      out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+      out.getContext('2d').drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+      shape = {el: out, w: out.width, h: out.height};
+    }
+  } catch {}
+  shapes.set(id, shape);
+  return shape;
+}
+
+function copyOf(el) {
+  if (el.tagName !== 'CANVAS') return el.cloneNode();
+  const c = document.createElement('canvas');
+  c.width = el.width; c.height = el.height;
+  c.getContext('2d').drawImage(el, 0, 0);
+  return c;
+}
+
+let sizeMode = false;
+function setSizeMode(on) {
+  sizeMode = on;
+  dSize.hidden = !on;
+  dPoke.style.visibility = on ? 'hidden' : '';
+  $('#dSizeBtn').classList.toggle('on', on);
+}
+
+async function showSize() {
+  if (evolving) return;
+  if (sizeMode) return setSizeMode(false);
+  const id = current, monCm = MONS[id][3], name = nameOf(id);
+  setSizeMode(true);
+  dSize.innerHTML = '';
+  const shape = await croppedArt(id);
+  if (current !== id || !sizeMode) return;
+  const stage = $('#dStage'), sceneH = stage.clientHeight - 62, sceneW = stage.clientWidth * .94;
+  const tallest = Math.max(ADAM_CM, monCm), adamW = ADAM_CM * 50 / 110, monW = monCm * shape.w / shape.h;
+  const px = Math.min(sceneH / tallest, sceneW / (adamW + monW + tallest * .12));
+  const el = copyOf(shape.el);
+  el.style.height = `${Math.max(4, monCm * px)}px`;
+  el.style.width = `${Math.max(4, monW * px)}px`;
+  dSize.innerHTML = `<div class="sz-scene"><div class="sz-item sz-adam">${ADAM_SVG(ADAM_CM * px)}<span class="sz-label">Adam<br>${cm(ADAM_CM)}</span></div>` +
+    `<div class="sz-item sz-mon"><span class="sz-label">${name}<br>${cm(monCm)}</span></div></div><div class="sz-ground"></div>`;
+  dSize.querySelector('.sz-mon').prepend(el);
+  const r = monCm / ADAM_CM;
+  const phrase = r < .33 ? 'is veel kleiner dan jij!' : r < .85 ? 'is kleiner dan jij!' : r <= 1.18 ? 'is net zo groot als jij!'
+    : r < 3 ? 'is groter dan jij!' : 'is veel en veel groter dan jij!';
+  announce(id, {after: phrase});
+}
+
+$('#dStage').addEventListener('click', pokeTap);
+$('#dAttack').addEventListener('click', attack);
+$('#dSizeBtn').addEventListener('click', showSize);
+$('#dEvolve').addEventListener('click', () => evolve(pick(KIDS[current])));
+$('#dFamily').addEventListener('click', e => {
+  const b = e.target.closest('.d-fam');
+  if (!b || evolving) return;
+  const id = +b.dataset.id;
+  if (id === current) return pokeTap();
+  if (KIDS[current].includes(id)) return evolve(id);
+  showMon(id);
+  restart(dPoke, 'born');
+  announce(id);
+});
+$('#dClose').addEventListener('click', closeDetail);
+detail.addEventListener('click', e => {  // tapping the background closes
+  if (e.target === detail || e.target.classList.contains('rays')) closeDetail();
+});
+
+/* ---------------- "Waar is …?": hear a name, find the picture ---------------- */
+const game = $('#game'), gOptions = $('#gOptions');
+let gTarget = 0, gStars = 0, gWrong = 0, gTimer;
+
+// His friends and the first 151 come up more often than the obscure ones.
+function pickMon() {
+  const r = Math.random();
+  return faves.length && r < .35 ? pick(faves) : 1 + Math.floor(Math.random() * (r < .7 ? 151 : COUNT));
+}
+
+function newRound() {
+  clearTimeout(gTimer);
+  let target;
+  do target = pickMon(); while (target === gTarget);
+  const options = [target];
+  while (options.length < 3) {  // pictures from other families, so they look different
+    const id = pickMon();
+    if (!options.some(o => FAMILY[o] === FAMILY[id])) options.push(id);
+  }
+  options.sort(() => Math.random() - .5);
+  gTarget = target;
+  gWrong = 0;
+  gOptions.classList.remove('done');
+  gOptions.innerHTML = options.map(id =>
+    `<button class="g-opt" data-id="${id}" aria-label="${nameOf(id)}"><img src="${IMG(id)}" alt="" crossorigin="anonymous" draggable="false"></button>`).join('');
+  const gName = $('#gName');
+  gName.style.setProperty('--tc', colourOf(target));
+  gName.textContent = nameOf(target);
+  delete gName.dataset.split;
+  ask();
+}
+
+function ask() {
+  wave($('#gName'));
+  speak([['Waar is', 'nl-NL'], [sayName(gTarget) + '?', 'en-US']]);
+}
+
+function renderStars(added) {
+  const n = gStars;
+  $('#gStars').innerHTML = n > 10 ? `⭐ × ${n}` : '⭐'.repeat(Math.max(0, n - 1)) + (n ? `<span class="${added ? 'new' : ''}">⭐</span>` : '');
+}
+
+gOptions.addEventListener('click', e => {
+  const b = e.target.closest('.g-opt');
+  if (!b || gOptions.classList.contains('done')) return;
+  const id = +b.dataset.id;
+  if (id !== gTarget) {
+    b.classList.add('wrong');
+    tone([392, 330], {gap: .1, vol: .05});
+    if (++gWrong >= 2) gOptions.querySelector(`.g-opt[data-id="${gTarget}"]`)?.classList.add('hint');
+    return announce(id, {lead: 'Dat is', then: () => { gTimer = setTimeout(ask, 300); }});
+  }
+  gOptions.classList.add('done');
+  b.classList.remove('hint');
+  restart(b, 'right');
+  renderStars(++gStars);
+  tone([523, 659, 784, 1047], {gap: .09, dur: .4});
+  const party = gStars % 5 === 0;  // every fifth star: a bigger party
+  const [x, y] = centre(b);
+  burst(x, y, {n: party ? 50 : 26, dist: Math.min(innerWidth, innerHeight) * (party ? .6 : .35), chars: ['★', '●', '■', '▲', '♥'],
+               colours: ['#FF5A5F', '#21B6C9', '#5DBB3F', '#8C6BF0', '#fff', colourOf(id)], size: [16, 34], t: 1.2});
+  const next = () => { gTimer = setTimeout(newRound, 600); };
+  announce(id, {lead: 'Ja! Dat is', then: party ? () => speak([['Super, Adam!', 'nl-NL']], next) : next});
+});
+$('#gAsk').addEventListener('click', ask);
+
+$('#gameBtn').addEventListener('click', () => {
+  game.hidden = false;
+  document.body.style.overflow = 'hidden';
+  renderStars();
+  newRound();
+});
+function closeGame() {
+  stopSound();
+  clearTimeout(gTimer);
+  game.hidden = true;
   document.body.style.overflow = '';
 }
-$('#mClose').addEventListener('click', closeMystery);
-addEventListener('keydown', e => e.key === 'Escape' && !mystery.hidden && closeMystery());
+$('#gClose').addEventListener('click', closeGame);
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!detail.hidden) closeDetail();
+  if (!game.hidden) closeGame();
+});
 // iPadOS can hand back a home-screen app whose AudioContext says "running" but is silent,
 // so drop it when the app is hidden; the next tap builds a fresh one.
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   stopSound();
+  clearTimeout(gTimer);
+  evolving = 0;
+  window.PokeAttack?.stop();
   actx?.close().catch(() => {});
-  actx = limiter = null;
+  actx = null;
 });
 
 /* ---------------- offline ---------------- */
