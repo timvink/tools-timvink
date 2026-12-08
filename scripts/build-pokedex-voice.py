@@ -6,7 +6,8 @@ site/adams-pokedex/voice/, using the macOS voices Samantha (English) and Xander 
 The app plays these through Web Audio with short fades, not through the browser's
 speech engine: on macOS that engine ends every utterance with a 5 ms full-scale burst,
 a painful click. Existing files are kept, so a new generation only adds its names;
-pass --force to record everything again. Needs macOS `say` and ffmpeg with libmp3lame.
+pass --force to record everything again, and then bump VOICE_VERSION in index.html so
+installed apps fetch the new clips. Needs macOS `say` and ffmpeg with libmp3lame.
 """
 
 import json
@@ -64,10 +65,17 @@ TRIM = ("silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
 def record(job):
     key, ((voice, rate, gain), text), tmp = job
     out = OUT / f"{key}.mp3"
-    aiff = Path(tmp) / f"{key}.aiff"
+    aiff, part = Path(tmp) / f"{key}.aiff", OUT / f".{key}.part.mp3"
     subprocess.run(["say", "-v", voice, "-r", str(rate), "-o", aiff, text], check=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", aiff, "-af", f"{TRIM},volume={gain}dB",
-                    "-ac", "1", "-ar", "24000", "-c:a", "libmp3lame", "-b:a", "40k", out], check=True)
+                    "-ac", "1", "-ar", "24000", "-c:a", "libmp3lame", "-b:a", "40k", part], check=True)
+    # only a clip that decodes to real audio replaces the old one, so an interrupted run can't leave a broken file
+    seconds = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", part],
+                             capture_output=True, text=True, check=True).stdout.strip()
+    if float(seconds or 0) < 0.1:
+        part.unlink()
+        raise RuntimeError(f"{key}: recording came out empty")
+    part.replace(out)
     return key
 
 

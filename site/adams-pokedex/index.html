@@ -781,32 +781,41 @@ function dropAudio() {
 }
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
 
+// Bump after re-recording clips (build-pokedex-voice.py --force), so iPads fetch them anew.
+const VOICE_VERSION = 1;
 const clips = new Map();  // clip key -> Promise<AudioBuffer | null>, the last few only
 function loadClip(key) {
   if (!clips.has(key)) {
     if (clips.size > 60) clips.delete(clips.keys().next().value);
-    clips.set(key, fetch(`voice/${key}.mp3`)
+    const ctx = actx;
+    const p = fetch(`voice/${key}.mp3?v=${VOICE_VERSION}`, {signal: AbortSignal.timeout?.(4000)})
       .then(r => r.ok ? r.arrayBuffer() : null)
-      .then(b => b && actx.decodeAudioData(b))
+      .then(b => b && ctx.decodeAudioData(b))
       .catch(() => null)
-      .then(buf => { if (!buf) clips.delete(key); return buf; }));  // offline: try again next time
+      .then(buf => { if (!buf && clips.get(key) === p) clips.delete(key); return buf; });  // offline: try again next time
+    clips.set(key, p);
   }
   return clips.get(key);
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let token = 0, watchdog, speaking = [];  // speaking: the clips scheduled now
+// Stop sounds: ones that have not started never will, playing ones fade to exactly zero.
+function fadeOut(sounds) {
+  if (!actx) return;
+  const now = actx.currentTime;
+  for (const {src, gain, start} of sounds) {
+    if (start > now) { src.stop(); continue; }
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + .03);
+    src.stop(now + .035);
+  }
+}
 function stopSound() {
   token++;
   clearTimeout(watchdog);
-  if (!actx) return void (speaking = []);
-  const now = actx.currentTime;
-  for (const {src, gain} of speaking) {  // a quick fade, never a cut
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.setTargetAtTime(0, now, .01);
-    src.stop(now + .08);
-  }
+  fadeOut(speaking);
   speaking = [];
 }
 
@@ -815,19 +824,25 @@ function stopSound() {
 function say(keys, done) {
   stopSound();
   const t = token;
-  if (!audio()) return done && setTimeout(done, 300);
+  let fired = false;
+  const finish = () => { if (fired || t !== token) return; fired = true; clearTimeout(watchdog); done?.(); };
+  if (!audio()) return done && (watchdog = setTimeout(finish, 300));
   Promise.all(keys.map(k => Promise.race([loadClip(k), sleep(2500).then(() => null)]))).then(bufs => {
     if (t !== token || !actx) return;
-    let at = actx.currentTime + .02;
+    let at = actx.currentTime + .04;  // after a fade-out from stopSound
+    let last;
     for (const buf of bufs.filter(Boolean)) {
       const src = actx.createBufferSource(), gain = actx.createGain();
       src.buffer = buf;
       src.connect(gain).connect(actx.destination);
       src.start(at);
-      speaking.push({src, gain});
+      speaking.push(last = {src, gain, start: at});
       at += buf.duration + .06;
     }
-    if (done) watchdog = setTimeout(done, (at - actx.currentTime) * 1000);
+    if (!done) return;
+    if (last) last.src.onended = finish;  // when it has really been heard
+    // in case the audio clock stalls (iPadOS) or nothing could load: never wait forever
+    watchdog = setTimeout(finish, (at - actx.currentTime) * 1000 + 1500);
   });
 }
 // A Pokémon's name, optionally between phrases.
@@ -835,9 +850,9 @@ const announce = (id, {lead, after, then} = {}) => say([lead, id, after].filter(
 
 // Soft sine chimes. The linear 25 ms fade-in and the smooth tail keep them click-free.
 function tone(freqs, {gap = .09, dur = .3, vol = .06} = {}) {
-  if (!audio()) return;
+  if (!audio()) return [];
   let t = actx.currentTime + .02;
-  for (const f of freqs) {
+  return freqs.map(f => {
     const o = actx.createOscillator(), g = actx.createGain();
     o.frequency.value = f;
     g.gain.setValueAtTime(0, t);
@@ -846,8 +861,10 @@ function tone(freqs, {gap = .09, dur = .3, vol = .06} = {}) {
     o.connect(g).connect(actx.destination);
     o.start(t);
     o.stop(t + .025 + dur * 2);
+    const note = {src: o, gain: g, start: t};
     t += gap;
-  }
+    return note;
+  });
 }
 
 /* ---------------- effects ---------------- */
@@ -960,6 +977,7 @@ $('#types').addEventListener('click', e => {
     const [x, y] = centre(b);
     burst(x, y, {n: 8, dist: 50, chars: [TYPES[t][1]], colours: ['#000'], size: [14, 22], t: .7});
   } else {
+    stopSound();
     tone([784, 523], {gap: .07, vol: .045});
   }
 });
@@ -990,7 +1008,7 @@ up.addEventListener('click', () => scrollTo({top: 0, behavior: 'smooth'}));
 
 /* ---------------- big view: a moving Pokémon, attack, evolve, how big ---------------- */
 const detail = $('#detail'), dPoke = $('#dPoke'), dImg = $('#dImg'), dName = $('#dName'), dSize = $('#dSize');
-let current = 0, evolving = 0;  // evolving: token of the running evolution, 0 when idle
+let current = 0, evolving = 0, evoChimes = [];  // evolving: token of the running evolution, 0 when idle
 
 function showMon(id) {
   current = id;
@@ -1040,7 +1058,7 @@ function openDetail(id, evolveTo) {
 
 function closeDetail() {
   stopSound();
-  if (evolving) dropAudio();  // its chimes are already scheduled
+  if (evolving) fadeOut(evoChimes);  // its rising chimes are already scheduled
   evolving = 0;
   sizeReq++;
   detail.querySelectorAll('.flash').forEach(f => f.remove());
@@ -1091,7 +1109,7 @@ async function evolve(to) {
   dImg.classList.add('hd', 'in');
   dImg.src = IMG(from);
   dPoke.classList.add('glow');
-  tone([392, 523, 659, 784, 1047, 1319], {gap: .45, dur: .5, vol: .045});
+  evoChimes = tone([392, 523, 659, 784, 1047, 1319], {gap: .45, dur: .5, vol: .045});
   let showTo = false;
   for (const ms of [520, 440, 370, 310, 260, 220, 190, 160, 140, 125, 115, 110]) {
     await sleep(ms);
@@ -1174,7 +1192,7 @@ function setSizeMode(on) {
 
 function showSize() {
   if (evolving) return;
-  if (sizeMode) return setSizeMode(false);
+  if (sizeMode) return stopSound(), setSizeMode(false);
   renderSize();
 }
 
@@ -1243,6 +1261,7 @@ const loads = src => new Promise(r => {
 let gRound = 0;
 async function newRound() {
   clearTimeout(gTimer);
+  stopSound();  // the last round's praise must not finish (and move on) over this one
   const round = ++gRound, options = [];
   // three pictures from different families, with names that sound different, that actually load
   for (let batch = 0; options.length < 3 && batch < 6; batch++) {
@@ -1258,7 +1277,10 @@ async function newRound() {
     const id = pickMon();
     if (!options.some(o => FAMILY[o] === FAMILY[id] || spoken(o) === spoken(id))) options.push(id);
   }
-  const target = options[0];
+  // ask for one whose name can actually be said (offline, only names heard before can)
+  const sayable = await Promise.all(options.map(id => actx ? loadClip(id) : null));
+  if (round !== gRound) return;
+  const target = options[Math.max(0, sayable.findIndex(Boolean))];
   options.sort(() => Math.random() - .5);
   gTarget = target;
   gWrong = 0;
@@ -1285,6 +1307,7 @@ function renderStars(added) {
 gOptions.addEventListener('click', e => {
   const b = e.target.closest('.g-opt');
   if (!b) return;
+  audio();
   clearTimeout(gTimer);  // a repeat of the question must not talk over this answer
   // answered, but the next round may never have been scheduled (speech cut off): go on now
   if (gOptions.classList.contains('done')) return newRound();
@@ -1309,11 +1332,13 @@ gOptions.addEventListener('click', e => {
   announce(id, {lead: 'en-yes', then: party ? () => say(['en-super'], next) : next});
 });
 $('#gAsk').addEventListener('click', () => {
+  audio();
   clearTimeout(gTimer);
-  gOptions.classList.contains('done') ? newRound() : ask();
+  gOptions.classList.contains('done') || !gOptions.children.length ? newRound() : ask();
 });
 
 $('#gameBtn').addEventListener('click', () => {
+  audio();  // now, during the tap: iPadOS only starts audio from a tap, and the first round loads first
   game.hidden = false;
   document.body.style.overflow = 'hidden';
   renderStars();
@@ -1338,6 +1363,7 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   stopSound();
   clearTimeout(gTimer);
+  gRound++;  // a round still loading must not start speaking into the dropped context
   window.PokeAttack?.stop();
   sizeReq++;
   if (evolving) { evolving = 0; showMon(current); }

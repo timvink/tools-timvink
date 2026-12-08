@@ -1,7 +1,7 @@
 // The app shell is cached on install so the first visit already works offline; it stays
 // network-first, so updates still arrive. Artwork and recordings are cached the first time they
 // are used: scrolling back is instant and they work offline.
-const SHELL = 'adams-pokedex-shell-v5';
+const SHELL = 'adams-pokedex-shell-v6';
 const MEDIA = 'adams-pokedex-media-v1';
 
 self.addEventListener('install', e => e.waitUntil(
