@@ -668,12 +668,14 @@ function playCry(t) {
   if (t !== token || cryToken === t) return;
   cryToken = t;
   cryEl.currentTime = 0;
+  cryEl.muted = false;
   cryEl.play().catch(() => {});
 }
 
 function announce(id, lead) {
   stopSound();
   const t = token;
+  cryEl.muted = true;  // priming must stay silent: a few leaked milliseconds sound like a click
   cryEl.src = CRY(id);
   cryEl.play().catch(() => {});
   cryEl.pause();
@@ -692,23 +694,22 @@ function sayDutch(text) {
 }
 
 let actx;
-function tone(freqs, {dur = .1, gap = .07, vol = .12, slide = 1.5, type = 'sine'} = {}) {
+// Soft sine chimes. The linear 25 ms fade-in and the smooth tail keep them click-free.
+function tone(freqs, {gap = .09, dur = .3, vol = .06} = {}) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   actx ||= new AC();
   if (actx.state !== 'running') actx.resume();
-  let t = actx.currentTime + .01;
+  let t = actx.currentTime + .02;
   for (const f of freqs) {
     const o = actx.createOscillator(), g = actx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f, t);
-    o.frequency.exponentialRampToValueAtTime(f * slide, t + dur);
-    g.gain.setValueAtTime(.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + .012);
-    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + .025);
+    g.gain.setTargetAtTime(0, t + .025, dur / 4);
     o.connect(g).connect(actx.destination);
     o.start(t);
-    o.stop(t + dur + .02);
+    o.stop(t + .025 + dur * 2);
     t += gap;
   }
 }
@@ -742,7 +743,6 @@ function wave(el) {
 function tapCard(cardEl) {
   const id = +cardEl.dataset.id;
   announce(id);
-  tone([520], {dur: .08, vol: .08, slide: 1.6});
   restart(cardEl, 'hop');
   wave(cardEl.querySelector('.name'));
   const [x, y] = centre(cardEl.querySelector('.art'));
@@ -755,13 +755,13 @@ function toggleFave(id, heartEl) {
   saveFaves();
   document.querySelectorAll(`.card[data-id="${id}"]`).forEach(c => c.classList.toggle('fave', on));
   if (on) {
-    tone([660, 880, 1320], {dur: .12, gap: .08, vol: .1, slide: 1.1});
+    tone([660, 880, 1320], {gap: .08});
     restart(heartEl, 'pop');
     const [x, y] = centre(heartEl);
     burst(x, y, {n: 9, dist: 70, chars: ['♥'], colours: ['#FF4D7D', '#FF8FB1', '#FFC2D4']});
     sayDutch('Vriendje!');
   } else {
-    tone([520, 380], {dur: .12, gap: .09, vol: .08, slide: .85});
+    tone([523, 392], {gap: .1});
   }
   renderShelf(on && id);
 }
@@ -813,11 +813,11 @@ $('#types').addEventListener('click', e => {
   applyFilter();
   if (state.type) {
     sayDutch(TYPES[t][2]);
-    tone([440, 660], {dur: .09, gap: .06, vol: .08});
+    tone([523, 784], {gap: .07});
     const [x, y] = centre(b);
     burst(x, y, {n: 8, dist: 50, chars: [TYPES[t][1]], colours: ['#000'], size: [14, 22], t: .7});
   } else {
-    tone([660, 440], {dur: .09, gap: .06, vol: .06, slide: .9});
+    tone([784, 523], {gap: .07, vol: .045});
   }
 });
 
@@ -863,7 +863,7 @@ function newMystery() {
   delete mName.dataset.split;
   $('#mHint').style.visibility = '';
   sayDutch('Wie is dat?');
-  tone([392, 494, 587], {dur: .12, gap: .1, vol: .09, slide: 1.05, type: 'triangle'});
+  tone([392, 494, 587], {gap: .11});
 }
 
 function reveal() {
@@ -875,7 +875,7 @@ function reveal() {
   mName.textContent = nameOf(mysteryId);
   wave(mName);
   announce(mysteryId, 'Het is');
-  tone([523, 659, 784, 1047], {dur: .14, gap: .08, vol: .1, slide: 1.02, type: 'triangle'});
+  tone([523, 659, 784, 1047], {gap: .09, dur: .4});
   const [x, y] = centre($('#mStage'));
   burst(x, y, {n: 40, dist: Math.min(innerWidth, innerHeight) * .5, chars: ['★', '●', '■', '▲', '♥'],
                colours: ['#FF5A5F', '#21B6C9', '#5DBB3F', '#8C6BF0', '#fff', colourOf(mysteryId)], size: [16, 34], t: 1.2});
