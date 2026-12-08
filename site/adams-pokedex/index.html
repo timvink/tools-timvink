@@ -491,7 +491,7 @@ main{
 }
 .d-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(43,35,80,.2)}
 .d-btn.on{background:var(--ink);color:#fff}
-.d-family{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:min(96vw, 720px)}
+.d-family{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:min(96vw, 820px)}
 .d-fam{
   position:relative;
   width:clamp(52px, 9vmin, 76px);aspect-ratio:1;
@@ -969,6 +969,7 @@ let current = 0, evolving = 0;  // evolving: token of the running evolution, 0 w
 
 function showMon(id) {
   current = id;
+  dPoke.classList.remove('glow');  // an evolution that was cut short
   const [name, types] = MONS[id];
   detail.style.setProperty('--tc', colourOf(id));
   dImg.classList.remove('in', 'pix');
@@ -1233,7 +1234,9 @@ function renderStars(added) {
 
 gOptions.addEventListener('click', e => {
   const b = e.target.closest('.g-opt');
-  if (!b || gOptions.classList.contains('done')) return;
+  if (!b) return;
+  // answered, but the next round may never have been scheduled (speech cut off): go on now
+  if (gOptions.classList.contains('done')) return newRound();
   const id = +b.dataset.id;
   if (id !== gTarget) {
     b.classList.add('wrong');
@@ -1253,7 +1256,7 @@ gOptions.addEventListener('click', e => {
   const next = () => { gTimer = setTimeout(newRound, 600); };
   announce(id, {lead: 'Ja! Dat is', then: party ? () => speak([['Super, Adam!', 'nl-NL']], next) : next});
 });
-$('#gAsk').addEventListener('click', ask);
+$('#gAsk').addEventListener('click', () => gOptions.classList.contains('done') ? newRound() : ask());
 
 $('#gameBtn').addEventListener('click', () => {
   game.hidden = false;
@@ -1279,8 +1282,8 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   stopSound();
   clearTimeout(gTimer);
-  evolving = 0;
   window.PokeAttack?.stop();
+  if (evolving) { evolving = 0; showMon(current); }
   actx?.close().catch(() => {});
   actx = null;
 });
