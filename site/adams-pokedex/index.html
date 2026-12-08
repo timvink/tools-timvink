@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Een Pokédex voor een vierjarige: alle 1025 Pokémon, één evolutie-familie per rij. Tik op een Pokémon en hoor zijn naam en zijn geluid.">
+<meta name="theme-color" content="#FFF4DF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pokédex">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="preconnect" href="https://play.pokemonshowdown.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<title>Adams Pokédex</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#FFF4DF;
+  --ink:#2B2350;
+  --muted:#7A6F96;
+  --card: clamp(92px, 23vw, 200px);
+  --arrow: clamp(22px, 4vw, 40px);
+  --gap: clamp(8px, 1.4vw, 14px);
+  --font: ui-rounded, "Fredoka", "SF Pro Rounded", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{
+  touch-action: pan-x pan-y;          /* no accidental pinch or double-tap zoom */
+  -webkit-text-size-adjust:100%;
+}
+body{
+  margin:0;
+  font-family:var(--font);
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 12px 12px, rgba(255,180,80,.22) 3px, transparent 4px) 0 0/36px 36px,
+    var(--bg);
+  min-height:100vh;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-user-select:none; user-select:none;
+  -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+img{-webkit-user-drag:none;-webkit-touch-callout:none}
+
+/* ---------- header ---------- */
+header{
+  text-align:center;
+  padding: calc(env(safe-area-inset-top) + 18px) 16px 4px;
+}
+.title{
+  font-size: clamp(38px, 8.5vw, 78px);
+  font-weight:700;
+  line-height:1.05;
+  letter-spacing:.01em;
+  margin:0;
+  display:inline-block;
+}
+.title span{
+  display:inline-block;
+  text-shadow: 0 4px 0 rgba(43,35,80,.14);
+}
+.title span:nth-child(6n+1){color:#FF5A5F;transform:rotate(-4deg)}
+.title span:nth-child(6n+2){color:#FFA800;transform:rotate(3deg)}
+.title span:nth-child(6n+3){color:#21B6C9;transform:rotate(-2deg)}
+.title span:nth-child(6n+4){color:#5DBB3F;transform:rotate(4deg)}
+.title span:nth-child(6n+5){color:#8C6BF0;transform:rotate(-3deg)}
+.title span:nth-child(6n){color:#F2548E;transform:rotate(2deg)}
+.title.wave span{animation:letter .6s calc(var(--i) * 55ms) both}
+.hello{
+  margin:.2em 0 0;
+  font-size:clamp(18px, 3vw, 26px);
+  font-weight:600;
+  color:var(--muted);
+}
+.hello .hand{display:inline-block;animation:point 1.4s ease-in-out infinite}
+@keyframes point{50%{transform:translateY(-5px) rotate(-8deg)}}
+
+/* ---------- friends shelf ---------- */
+.friends{
+  margin: 14px var(--gap) 6px;
+  padding: 10px 14px 14px;
+  border-radius: 30px;
+  background: linear-gradient(100deg, #FFE1EC, #FFEFD6);
+  box-shadow: 0 5px 0 rgba(43,35,80,.07);
+}
+.friends h2{
+  margin:0 0 8px;
+  font-size:clamp(18px, 2.6vw, 24px);
+  font-weight:700;
+  color:#D23C74;
+}
+.shelf{
+  --card: clamp(84px, 14vw, 128px);
+  display:flex;
+  gap:var(--gap);
+  overflow-x:auto;
+  padding: 6px 4px 8px;
+  scrollbar-width:none;
+}
+.shelf::-webkit-scrollbar{display:none}
+.shelf .card{flex:none}
+.shelf .card.new{animation:popin .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes popin{from{transform:scale(.2);opacity:0}}
+.shelf-empty{
+  font-size:clamp(15px, 2.2vw, 19px);
+  color:#B5577A;
+  padding: 4px 2px;
+}
+.shelf-empty b{color:#FF4D7D;display:inline-block;animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{30%{transform:scale(1.35)}60%{transform:scale(.95)}}
+
+/* ---------- sticky bar ---------- */
+.bar{
+  position:sticky;
+  top:0;
+  z-index:20;
+  padding: calc(env(safe-area-inset-top) + 8px) var(--gap) 8px;
+  background: rgba(255,244,223,.88);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 14px -10px rgba(43,35,80,.35);
+}
+.bar-row{display:flex;align-items:center;gap:10px}
+.round{
+  flex:none;
+  width:58px;height:58px;
+  border-radius:50%;
+  display:grid;place-items:center;
+  font-size:30px;
+  box-shadow:0 4px 0 rgba(43,35,80,.16);
+  transition: transform .15s;
+}
+.round:active{transform:scale(.9)}
+.mystery-btn{
+  background: radial-gradient(circle at 35% 30%, #FFF3A6, #FFC400 70%);
+  color:#2B2350;font-weight:700;font-size:34px;
+  animation: invite 6s ease-in-out infinite;
+}
+@keyframes invite{0%,86%,100%{transform:none}89%{transform:rotate(-14deg) scale(1.08)}93%{transform:rotate(12deg) scale(1.08)}96%{transform:rotate(-6deg)}}
+.search-btn{background:#fff;font-size:24px}
+.types{
+  flex:1;
+  min-width:0;
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  padding: 4px 2px 8px;
+  scrollbar-width:none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 18px), transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 18px), transparent);
+}
+.types::-webkit-scrollbar{display:none}
+.type-btn{
+  flex:none;
+  width:50px;height:50px;
+  border-radius:50%;
+  font-size:25px;
+  display:grid;place-items:center;
+  background: color-mix(in srgb, var(--c) 32%, #fff);
+  border: 3px solid color-mix(in srgb, var(--c) 70%, #fff);
+  box-shadow:0 3px 0 rgba(43,35,80,.12);
+  transition: transform .2s cubic-bezier(.3,1.6,.5,1), opacity .2s;
+}
+.types.filtering .type-btn{opacity:.45}
+.types.filtering .type-btn.on{
+  opacity:1;
+  transform:scale(1.15);
+  background:var(--c);
+  border-color:#fff;
+  box-shadow:0 0 0 3px var(--c), 0 4px 0 rgba(43,35,80,.2);
+}
+.search-row{
+  display:flex;gap:10px;align-items:center;
+  margin-top:8px;
+}
+.search-row input{
+  flex:1;min-width:0;
+  font: 600 20px var(--font);
+  color:var(--ink);
+  padding: 12px 18px;
+  border-radius:999px;
+  border:3px solid #FFC400;
+  background:#fff;
+  outline:none;
+  -webkit-user-select:text;user-select:text;
+}
+.close-search{width:48px;height:48px;font-size:22px;background:#fff}
+
+/* ---------- families ---------- */
+main{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap: var(--gap);
+  padding: var(--gap);
+}
+.family{
+  flex: 1 1 100%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding: var(--gap);
+  border-radius: 34px;
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--c1) 34%, #fff),
+    color-mix(in srgb, var(--c2) 34%, #fff));
+  box-shadow: 0 5px 0 rgba(43,35,80,.07);
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.family.solo{flex:0 0 auto}
+.node{display:flex;align-items:center;min-width:0}
+.family > .node{flex:0 1 auto}
+.kids{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.branch{display:flex;align-items:center;min-width:0}
+.arrow{
+  flex:none;
+  width:var(--arrow);
+  height:var(--arrow);
+  margin: 0 calc(var(--gap) * .35);
+  color: rgba(43,35,80,.38);
+}
+/* many final forms (Eevee): parent on top, the evolutions wrap below it */
+.node.fan{flex-direction:column;flex:1 1 auto}
+.fan > .kids, .fan .branch{flex-direction:column;align-items:center;width:100%}
+.fan .arrow{transform:rotate(90deg);margin: calc(var(--gap) * .35) 0}
+.grid{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:var(--gap);
+}
+.empty{
+  flex:1 1 100%;
+  text-align:center;
+  font-size:24px;
+  color:var(--muted);
+  padding:40px 10px;
+}
+.empty div{font-size:70px}
+
+/* ---------- card ---------- */
+.card{
+  position:relative;
+  flex:none;
+  width:var(--card);
+  padding: calc(var(--card) * .05) calc(var(--card) * .05) calc(var(--card) * .045);
+  border-radius: calc(var(--card) * .16);
+  background:#fff;
+  box-shadow: 0 5px 0 rgba(43,35,80,.1);
+  text-align:center;
+  cursor:pointer;
+  transition: opacity .25s, filter .25s;
+}
+.card.legend{
+  background:
+    linear-gradient(#fff,#fff) padding-box,
+    linear-gradient(135deg,#FFE680,#F5B700,#FFF3B0,#E8A400) border-box;
+  border:4px solid transparent;
+}
+.card.dim{opacity:.35;filter:saturate(.3)}
+.art{
+  display:block;
+  position:relative;
+  aspect-ratio:1;
+  border-radius:50%;
+  background: radial-gradient(circle at 50% 55%,
+    color-mix(in srgb, var(--tc) 42%, #fff) 0%,
+    color-mix(in srgb, var(--tc) 16%, #fff) 64%,
+    transparent 66%);
+}
+.art img{
+  position:absolute;inset:3%;
+  width:94%;height:94%;
+  object-fit:contain;
+  opacity:0;
+  transform-origin:50% 92%;
+  filter: drop-shadow(0 4px 3px rgba(43,35,80,.18));
+  transition: opacity .35s;
+}
+.art img.in{opacity:1}
+.art.err::after{
+  content:"?";
+  position:absolute;inset:0;
+  display:grid;place-items:center;
+  font-size:calc(var(--card) * .4);
+  font-weight:700;
+  color: color-mix(in srgb, var(--tc) 70%, #000);
+}
+.name{
+  display:block;
+  margin-top: calc(var(--card) * .03);
+  font-size: clamp(12px, calc(var(--card) * .105), 21px);
+  font-weight:700;
+  line-height:1.15;
+  white-space:nowrap;
+}
+.name.long{font-size: clamp(11px, calc(var(--card) * .088), 18px)}
+.name span{display:inline-block}
+.name.wave span{animation:letter .6s calc(var(--i) * 55ms) both}
+@keyframes letter{
+  40%{transform:translateY(-38%) scale(1.3);color:color-mix(in srgb, var(--tc, #FF5A5F) 75%, #000)}
+}
+.meta{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:4px;
+  margin-top: calc(var(--card) * .025);
+  font-size: clamp(10px, calc(var(--card) * .07), 14px);
+  color:var(--muted);
+  font-weight:600;
+}
+.meta i{
+  font-style:normal;
+  width:1.8em;height:1.8em;
+  border-radius:50%;
+  display:grid;place-items:center;
+  background: color-mix(in srgb, var(--c) 30%, #fff);
+  font-size:1.05em;
+}
+.meta .num{margin-left:2px}
+.heart{
+  position:absolute;
+  top:0;right:0;
+  width:44px;height:44px;
+  display:grid;place-items:center;
+}
+.heart svg{
+  width: clamp(20px, calc(var(--card) * .15), 28px);
+  height:auto;
+  fill:#fff;
+  stroke:#E6D8E8;
+  stroke-width:2.4;
+  transition: fill .2s, stroke .2s;
+}
+.fave .heart svg{fill:#FF4D7D;stroke:#E0306A}
+.heart.pop svg{animation:heartpop .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes heartpop{40%{transform:scale(1.7)}}
+.crown{
+  position:absolute;
+  top:-.45em;left:-.25em;
+  font-size: clamp(18px, calc(var(--card) * .16), 30px);
+  transform:rotate(-18deg);
+  filter: drop-shadow(0 2px 0 rgba(43,35,80,.15));
+  pointer-events:none;
+}
+
+/* tap: squash, jump, land */
+.card.hop{animation:press .45s ease-out}
+.card.hop .art img{animation:hop .7s cubic-bezier(.3,.7,.4,1.2)}
+@keyframes press{25%{transform:scale(.94)}60%{transform:scale(1.04)}}
+@keyframes hop{
+  15%{transform:translateY(3%) scale(1.14,.84)}
+  45%{transform:translateY(-24%) scale(.9,1.12)}
+  70%{transform:translateY(0) scale(1.1,.9)}
+  85%{transform:scale(.97,1.04)}
+}
+
+/* ---------- effects ---------- */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:100;overflow:hidden}
+.spark{
+  position:absolute;
+  line-height:1;
+  font-weight:700;
+  animation: spark var(--t, .8s) cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes spark{
+  from{transform:translate(-50%,-50%) scale(.3) rotate(0);opacity:1}
+  70%{opacity:1}
+  to{transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--r));opacity:0}
+}
+
+.up{
+  position:fixed;
+  right: calc(env(safe-area-inset-right) + 16px);
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  z-index:30;
+  background:#fff;
+  font-size:30px;
+  transition: transform .25s cubic-bezier(.3,1.6,.5,1), opacity .25s;
+}
+.up.away{transform:scale(0);opacity:0;pointer-events:none}
+
+/* ---------- mystery overlay ---------- */
+.mystery{
+  position:fixed;inset:0;z-index:50;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:#FFC93C;
+  overflow:hidden;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+}
+.rays{
+  position:absolute;
+  width:250vmax;height:250vmax;
+  left:50%;top:50%;
+  margin:-125vmax 0 0 -125vmax;
+  background: repeating-conic-gradient(#FFD966 0 10deg, #FFB82E 10deg 20deg);
+  animation: spin 40s linear infinite;
+}
+@keyframes spin{to{transform:rotate(1turn)}}
+.mystery > *:not(.rays){position:relative}
+.m-close{position:absolute!important;top:calc(env(safe-area-inset-top) + 14px);right:16px;background:#fff;font-size:26px}
+.m-ask{
+  font-size:clamp(34px, 7vw, 64px);
+  font-weight:700;
+  color:#fff;
+  text-shadow: 0 4px 0 rgba(43,35,80,.25);
+  margin:0;
+}
+.m-stage{
+  width:min(62vmin, 520px);
+  aspect-ratio:1;
+  display:grid;place-items:center;
+  cursor:pointer;
+}
+.m-stage img{
+  width:100%;height:100%;
+  object-fit:contain;
+  filter: brightness(0) drop-shadow(0 0 0 #fff) drop-shadow(0 8px 0 rgba(43,35,80,.25));
+  transition: filter .6s, opacity .3s;
+  animation: wobble 1.6s ease-in-out infinite;
+  opacity:0;
+}
+.m-stage img.in{opacity:1}
+.mystery.shown .m-stage img{
+  filter: drop-shadow(0 10px 4px rgba(43,35,80,.3));
+  animation: reveal .8s cubic-bezier(.3,1.6,.5,1);
+}
+@keyframes wobble{50%{transform:rotate(-4deg) scale(1.03)}}
+@keyframes reveal{from{transform:scale(.6)}}
+.m-name{
+  --tc:#FF5A5F;
+  font-size:clamp(40px, 9vw, 90px);
+  font-weight:700;
+  line-height:1.2;
+  padding: 0 .45em;
+  border-radius:999px;
+  background:#fff;
+  box-shadow: 0 6px 0 rgba(43,35,80,.2);
+  white-space:nowrap;
+}
+.m-name:empty{visibility:hidden}
+.m-name.wave span{display:inline-block;animation:letter .6s calc(var(--i) * 60ms) both}
+.m-hint{font-size:60px;animation:tapme 1s ease-in-out infinite;height:1.2em}
+@keyframes tapme{50%{transform:translateY(-14px)}}
+.m-again{
+  margin-top:10px;
+  padding:14px 30px;
+  border-radius:999px;
+  background:#fff;
+  font-size:clamp(22px, 3.4vw, 30px);
+  font-weight:700;
+  box-shadow:0 5px 0 rgba(43,35,80,.2);
+}
+.m-again:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(43,35,80,.2)}
+
+footer{
+  text-align:center;
+  font-size:13px;
+  color:var(--muted);
+  padding: 24px 16px 90px;
+  line-height:1.6;
+}
+footer a{color:inherit}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 class="title" id="title" aria-label="Adams Pokédex"></h1>
+  <p class="hello">Tik op een Pokémon! <span class="hand">👆</span></p>
+</header>
+
+<section class="friends" aria-label="Adams vriendjes">
+  <h2>♥ Adams vriendjes</h2>
+  <div class="shelf" id="shelf"></div>
+</section>
+
+<nav class="bar" id="bar">
+  <div class="bar-row">
+    <button class="round mystery-btn" id="mysteryBtn" aria-label="Wie is dat?">?</button>
+    <div class="types" id="types"></div>
+    <button class="round search-btn" id="searchBtn" aria-label="Zoeken">🔍</button>
+  </div>
+  <div class="search-row" id="searchRow" hidden>
+    <input id="q" type="search" placeholder="Zoek een Pokémon…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <button class="round close-search" id="closeSearch" aria-label="Stop zoeken">✕</button>
+  </div>
+</nav>
+
+<main id="list"></main>
+
+<footer>
+  Plaatjes en gegevens: <a href="https://pokeapi.co/">PokéAPI</a> · geluiden: <a href="https://pokemonshowdown.com/">Pokémon Showdown</a><br>
+  Pokémon © Nintendo, Creatures en GAME FREAK. Een fanproject voor Adam.
+</footer>
+
+<button class="round up away" id="up" aria-label="Naar boven">⬆️</button>
+
+<div class="mystery" id="mystery" hidden>
+  <div class="rays"></div>
+  <button class="round m-close" id="mClose" aria-label="Sluiten">✕</button>
+  <p class="m-ask">Wie is dat?</p>
+  <div class="m-stage" id="mStage"><img id="mImg" alt="" crossorigin="anonymous" draggable="false"></div>
+  <div class="m-name" id="mName"></div>
+  <div class="m-hint" id="mHint">👆</div>
+  <button class="m-again" id="mAgain">🎲 Nog een!</button>
+</div>
+
+<div id="fx"></div>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+const {mons: MONS, families: FAMILIES} = window.DEX;
+const IMG = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+const CRY = id => `https://play.pokemonshowdown.com/audio/cries/${MONS[id][2]}.mp3`;
+
+// type: [colour, emoji, Dutch name]
+const TYPES = {
+  normal:   ['#A8A77A', '🐾', 'Normaal'],
+  fire:     ['#EE8130', '🔥', 'Vuur'],
+  water:    ['#6390F0', '💧', 'Water'],
+  grass:    ['#7AC74C', '🌿', 'Gras'],
+  electric: ['#F7D02C', '⚡', 'Elektrisch'],
+  ice:      ['#96D9D6', '❄️', 'IJs'],
+  fighting: ['#C22E28', '🥊', 'Vechten'],
+  poison:   ['#A33EA1', '🧪', 'Gif'],
+  ground:   ['#E2BF65', '🏜️', 'Grond'],
+  flying:   ['#A98FF3', '🪶', 'Vliegend'],
+  psychic:  ['#F95587', '🔮', 'Psychisch'],
+  bug:      ['#A6B91A', '🐛', 'Insect'],
+  rock:     ['#B6A136', '🪨', 'Steen'],
+  ghost:    ['#735797', '👻', 'Geest'],
+  dragon:   ['#6F35FC', '🐉', 'Draak'],
+  dark:     ['#705746', '🌙', 'Duister'],
+  steel:    ['#B7B7CE', '⚙️', 'Staal'],
+  fairy:    ['#D685AD', '🧚', 'Fee'],
+};
+
+// Spoken names where the speech voice trips over the written one. Add more here.
+const SAY = {29: 'Nidoran', 32: 'Nidoran', 83: 'Farfetched', 233: 'Porygon 2', 250: 'Ho Oh',
+             474: 'Porygon Z', 772: 'Type Null', 865: 'Sirfetched'};
+
+const $ = s => document.querySelector(s);
+const COUNT = Object.keys(MONS).length;
+const nameOf = id => MONS[id][0];
+const typesOf = id => MONS[id][1];
+const colourOf = id => TYPES[typesOf(id)[0]][0];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
+/* ---------------- favourites ---------------- */
+const FAVE_KEY = 'adams-pokedex-friends';
+let faves = [];
+try { faves = JSON.parse(localStorage.getItem(FAVE_KEY)) || []; } catch {}
+const saveFaves = () => { try { localStorage.setItem(FAVE_KEY, JSON.stringify(faves)); } catch {} };
+
+/* ---------------- rendering ---------------- */
+const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.5S2 14.3 2 7.6A5.1 5.1 0 0 1 12 5.2a5.1 5.1 0 0 1 10 2.4c0 6.7-10 12.9-10 12.9z"/></svg>';
+const ARROW = '<svg class="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 20h24M21 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function card(id) {
+  const [name, types, , rarity] = MONS[id];
+  const cls = ['card', rarity ? 'legend' : '', faves.includes(id) ? 'fave' : ''].join(' ');
+  return `<div class="${cls}" data-id="${id}" role="button" aria-label="${name}" style="--tc:${colourOf(id)}">` +
+    `<span class="art"><img src="${IMG(id)}" alt="" loading="lazy" decoding="async" crossorigin="anonymous" draggable="false"></span>` +
+    `<span class="name${name.length > 10 ? ' long' : ''}">${name}</span>` +
+    `<span class="meta">${types.map(t => `<i style="--c:${TYPES[t][0]}">${TYPES[t][1]}</i>`).join('')}<span class="num">#${String(id).padStart(3, '0')}</span></span>` +
+    `<button class="heart" aria-label="Vriendje">${HEART}</button>` +
+    (rarity ? `<span class="crown">${rarity === 2 ? '🌟' : '👑'}</span>` : '') +
+    `</div>`;
+}
+
+// node = [id, ...children]. Three or more final forms (Eevee, Tyrogue) fan out below;
+// other branches stack, so Silcoon -> Beautifly and Cascoon -> Dustox keep their own line.
+function tree([id, ...kids]) {
+  if (kids.length > 2 && kids.every(k => k.length === 1)) {
+    return `<div class="node fan">${card(id)}<div class="kids"><div class="branch">${ARROW}<div class="grid">${kids.map(k => card(k[0])).join('')}</div></div></div></div>`;
+  }
+  const branches = kids.map(k => `<div class="branch">${ARROW}${tree(k)}</div>`).join('');
+  return `<div class="node">${card(id)}${kids.length ? `<div class="kids">${branches}</div>` : ''}</div>`;
+}
+
+const flat = ([id, ...kids]) => [id, ...kids.flatMap(flat)];
+const leaf = node => node.length === 1 ? node[0] : leaf(node[node.length - 1]);
+
+const list = $('#list');
+list.innerHTML = FAMILIES.map(f => {
+  const solo = f.length === 1 ? ' solo' : '';
+  return `<section class="family${solo}" style="--c1:${colourOf(f[0])};--c2:${colourOf(leaf(f))}">${tree(f)}</section>`;
+}).join('') + '<div class="empty" id="empty" hidden><div>🙈</div>Geen Pokémon gevonden</div>';
+
+const families = [...list.querySelectorAll('.family')].map((el, i) => ({
+  el, ids: flat(FAMILIES[i]), cards: [...el.querySelectorAll('.card')],
+}));
+
+$('#title').innerHTML = [...'Adams Pokédex'].map((ch, i) =>
+  ch === ' ' ? '<span>&nbsp;</span>' : `<span style="--i:${i}">${ch}</span>`).join('');
+
+$('#types').innerHTML = Object.entries(TYPES).map(([t, [c, emoji, nl]]) =>
+  `<button class="type-btn" data-type="${t}" style="--c:${c}" aria-label="${nl}">${emoji}</button>`).join('');
+
+function renderShelf(added) {
+  $('#shelf').innerHTML = faves.length
+    ? faves.map(card).join('')
+    : '<div class="shelf-empty">Tik op het hartje <b>♥</b> van een Pokémon, dan komt hij hier.</div>';
+  if (added) $(`#shelf .card[data-id="${added}"]`)?.classList.add('new');
+}
+renderShelf();
+
+// images fade in once loaded; a missing one shows a question mark
+document.addEventListener('load', e => e.target.tagName === 'IMG' && e.target.classList.add('in'), true);
+document.addEventListener('error', e => e.target.tagName === 'IMG' && e.target.parentNode.classList.add('err'), true);
+
+/* ---------------- sound ---------------- */
+const synth = window.speechSynthesis;
+const voices = {};
+const GOOD_VOICES = {'en-US': /^(Ava|Zoe|Samantha|Allison|Nicky|Susan|Evan|Nathan|Tom|Joelle|Noelle)\b/,
+                     'nl-NL': /^(Xander|Claire|Ellen|Fleur)\b/};
+// Only pick known good voices: iPadOS also lists novelty voices (Bubbles, Zarvox) per language.
+function loadVoices() {
+  const all = synth.getVoices();
+  for (const [lang, re] of Object.entries(GOOD_VOICES)) {
+    const ok = all.filter(v => v.lang.replace('_', '-') === lang && re.test(v.name));
+    voices[lang] = ok.find(v => /Premium/.test(v.name)) || ok.find(v => /Enhanced/.test(v.name)) || ok[0];
+  }
+}
+if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
+
+function utter(text, lang) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  if (voices[lang]) u.voice = voices[lang];
+  u.rate = lang === 'en-US' ? .85 : .95;
+  u.pitch = 1.1;
+  return u;
+}
+
+// One shared <audio> for cries. iPadOS lets an element play later (after the name is
+// spoken) only if play() was first called on it during a tap, so every tap primes it.
+const cryEl = new Audio();
+cryEl.preload = 'auto';
+let token = 0, cryToken = -1;
+if (navigator.audioSession) navigator.audioSession.type = 'playback';
+
+function stopSound() {
+  token++;
+  synth?.cancel();
+  cryEl.pause();
+}
+
+function playCry(t) {
+  if (t !== token || cryToken === t) return;
+  cryToken = t;
+  cryEl.currentTime = 0;
+  cryEl.play().catch(() => {});
+}
+
+function announce(id, lead) {
+  stopSound();
+  const t = token;
+  cryEl.src = CRY(id);
+  cryEl.play().catch(() => {});
+  cryEl.pause();
+  if (!synth) return playCry(t);
+  const name = SAY[id] || nameOf(id);
+  if (lead) synth.speak(utter(lead, 'nl-NL'));
+  const u = utter(name, 'en-US');
+  u.onend = () => setTimeout(() => playCry(t), 150);
+  synth.speak(u);
+  setTimeout(() => playCry(t), 2600 + 90 * name.length + (lead ? 1200 : 0));  // in case onend never fires
+}
+
+function sayDutch(text) {
+  stopSound();
+  synth?.speak(utter(text, 'nl-NL'));
+}
+
+let actx;
+function tone(freqs, {dur = .1, gap = .07, vol = .12, slide = 1.5, type = 'sine'} = {}) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  actx ||= new AC();
+  if (actx.state !== 'running') actx.resume();
+  let t = actx.currentTime + .01;
+  for (const f of freqs) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * slide, t + dur);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(t);
+    o.stop(t + dur + .02);
+    t += gap;
+  }
+}
+
+/* ---------------- effects ---------------- */
+const fx = $('#fx');
+function burst(x, y, {n = 10, dist = 90, chars = ['★', '✦', '●'], colours = ['#FFD43B', '#FF6B9D', '#fff'], size = [14, 28], t = .8} = {}) {
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    const a = (i / n) * Math.PI * 2 + Math.random() * .6;
+    const d = dist * (.6 + Math.random() * .6);
+    s.className = 'spark';
+    s.textContent = pick(chars);
+    s.style.cssText = `left:${x}px;top:${y}px;color:${pick(colours)};font-size:${size[0] + Math.random() * (size[1] - size[0])}px;` +
+      `--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--r:${(Math.random() - .5) * 400}deg;--t:${t}s`;
+    s.addEventListener('animationend', () => s.remove());
+    fx.appendChild(s);
+  }
+}
+const centre = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+function wave(el) {
+  if (!el.dataset.split) {
+    el.innerHTML = [...el.textContent].map((ch, i) => `<span style="--i:${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+    el.dataset.split = 1;
+  }
+  restart(el, 'wave');
+}
+
+/* ---------------- interactions ---------------- */
+function tapCard(cardEl) {
+  const id = +cardEl.dataset.id;
+  announce(id);
+  tone([520], {dur: .08, vol: .08, slide: 1.6});
+  restart(cardEl, 'hop');
+  wave(cardEl.querySelector('.name'));
+  const [x, y] = centre(cardEl.querySelector('.art'));
+  burst(x, y, {dist: cardEl.offsetWidth * .65, colours: [colourOf(id), '#FFD43B', '#FF6B9D', '#fff']});
+}
+
+function toggleFave(id, heartEl) {
+  const on = !faves.includes(id);
+  faves = on ? [id, ...faves] : faves.filter(f => f !== id);
+  saveFaves();
+  document.querySelectorAll(`.card[data-id="${id}"]`).forEach(c => c.classList.toggle('fave', on));
+  if (on) {
+    tone([660, 880, 1320], {dur: .12, gap: .08, vol: .1, slide: 1.1});
+    restart(heartEl, 'pop');
+    const [x, y] = centre(heartEl);
+    burst(x, y, {n: 9, dist: 70, chars: ['♥'], colours: ['#FF4D7D', '#FF8FB1', '#FFC2D4']});
+    sayDutch('Vriendje!');
+  } else {
+    tone([520, 380], {dur: .12, gap: .09, vol: .08, slide: .85});
+  }
+  renderShelf(on && id);
+}
+
+document.addEventListener('click', e => {
+  const heart = e.target.closest('.heart');
+  if (heart) return toggleFave(+heart.closest('.card').dataset.id, heart);
+  const cardEl = e.target.closest('.card');
+  if (cardEl) return tapCard(cardEl);
+});
+
+$('#title').addEventListener('click', () => {
+  restart($('#title'), 'wave');
+  sayDutch('Hoi Adam!');
+});
+
+/* ---------------- filtering ---------------- */
+const state = {type: null, q: ''};
+const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const SEARCH = Object.fromEntries(Object.keys(MONS).map(id => [id, plain(nameOf(id))]));
+
+function matches(id) {
+  if (state.type && !typesOf(id).includes(state.type)) return false;
+  if (state.q && !(SEARCH[id].includes(state.q) || String(id) === state.q)) return false;
+  return true;
+}
+
+function applyFilter() {
+  const active = state.type || state.q;
+  let shown = 0;
+  for (const f of families) {
+    const hits = active ? f.ids.filter(matches) : f.ids;
+    f.el.hidden = !hits.length;
+    shown += hits.length > 0;
+    for (const c of f.cards) c.classList.toggle('dim', !hits.includes(+c.dataset.id));
+  }
+  $('#empty').hidden = shown > 0;
+  $('#types').classList.toggle('filtering', !!state.type);
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('on', b.dataset.type === state.type));
+  const top = list.offsetTop - $('#bar').offsetHeight;
+  if (scrollY > top) scrollTo({top});
+}
+
+$('#types').addEventListener('click', e => {
+  const b = e.target.closest('.type-btn');
+  if (!b) return;
+  const t = b.dataset.type;
+  state.type = state.type === t ? null : t;
+  applyFilter();
+  if (state.type) {
+    sayDutch(TYPES[t][2]);
+    tone([440, 660], {dur: .09, gap: .06, vol: .08});
+    const [x, y] = centre(b);
+    burst(x, y, {n: 8, dist: 50, chars: [TYPES[t][1]], colours: ['#000'], size: [14, 22], t: .7});
+  } else {
+    tone([660, 440], {dur: .09, gap: .06, vol: .06, slide: .9});
+  }
+});
+
+const q = $('#q');
+$('#searchBtn').addEventListener('click', () => {
+  $('#searchRow').hidden = false;
+  q.focus();
+});
+q.addEventListener('input', () => { state.q = plain(q.value.trim()); applyFilter(); });
+q.addEventListener('keydown', e => e.key === 'Enter' && q.blur());
+$('#closeSearch').addEventListener('click', () => {
+  q.value = '';
+  state.q = '';
+  $('#searchRow').hidden = true;
+  applyFilter();
+});
+
+/* ---------------- back to top ---------------- */
+const up = $('#up');
+let ticking = false;
+addEventListener('scroll', () => {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => { up.classList.toggle('away', scrollY < 900); ticking = false; });
+}, {passive: true});
+up.addEventListener('click', () => scrollTo({top: 0, behavior: 'smooth'}));
+
+/* ---------------- who is that? ---------------- */
+const mystery = $('#mystery'), mImg = $('#mImg'), mName = $('#mName');
+let mysteryId = 0;
+
+function newMystery() {
+  let id;
+  do {  // his friends and the first 151 come up more often than the obscure ones
+    const r = Math.random();
+    id = faves.length && r < .35 ? pick(faves) : 1 + Math.floor(Math.random() * (r < .65 ? 151 : COUNT));
+  } while (id === mysteryId);
+  mysteryId = id;
+  mystery.classList.remove('shown');
+  mImg.classList.remove('in');
+  mImg.src = IMG(id);
+  mName.textContent = '';
+  delete mName.dataset.split;
+  $('#mHint').style.visibility = '';
+  sayDutch('Wie is dat?');
+  tone([392, 494, 587], {dur: .12, gap: .1, vol: .09, slide: 1.05, type: 'triangle'});
+}
+
+function reveal() {
+  if (!mImg.classList.contains('in')) return;
+  if (mystery.classList.contains('shown')) return announce(mysteryId);
+  mystery.classList.add('shown');
+  $('#mHint').style.visibility = 'hidden';
+  mName.style.setProperty('--tc', colourOf(mysteryId));
+  mName.textContent = nameOf(mysteryId);
+  wave(mName);
+  announce(mysteryId, 'Het is');
+  tone([523, 659, 784, 1047], {dur: .14, gap: .08, vol: .1, slide: 1.02, type: 'triangle'});
+  const [x, y] = centre($('#mStage'));
+  burst(x, y, {n: 40, dist: Math.min(innerWidth, innerHeight) * .5, chars: ['★', '●', '■', '▲', '♥'],
+               colours: ['#FF5A5F', '#21B6C9', '#5DBB3F', '#8C6BF0', '#fff', colourOf(mysteryId)], size: [16, 34], t: 1.2});
+}
+
+$('#mysteryBtn').addEventListener('click', () => {
+  mystery.hidden = false;
+  document.body.style.overflow = 'hidden';
+  newMystery();
+});
+$('#mStage').addEventListener('click', reveal);
+$('#mAgain').addEventListener('click', newMystery);
+function closeMystery() {
+  stopSound();
+  mystery.hidden = true;
+  document.body.style.overflow = '';
+}
+$('#mClose').addEventListener('click', closeMystery);
+addEventListener('keydown', e => e.key === 'Escape' && !mystery.hidden && closeMystery());
+document.addEventListener('visibilitychange', () => document.hidden && stopSound());
+
+/* ---------------- offline ---------------- */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>

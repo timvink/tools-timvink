@@ -1,0 +1,10 @@
+{
+  "name": "Adams Pokédex",
+  "short_name": "Pokédex",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFF4DF",
+  "theme_color": "#FFF4DF",
+  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]
+}
