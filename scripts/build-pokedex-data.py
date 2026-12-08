@@ -7,8 +7,8 @@ Output: window.DEX = {mons, families}
 - families: evolution trees sorted by their lowest national dex number.
   A node is [id, *child nodes], so Eevee is [133, [134], [135], ...].
 
-Cries come from Pokémon Showdown (plain MP3, which every iPad plays); the script
-checks that each one exists. Run again when a new generation adds species.
+The app plays PokéAPI's cries and falls back to Pokémon Showdown's MP3s, whose ids
+are stored here; the script checks that each Showdown cry exists. Run again when a new generation adds species.
 """
 
 import csv

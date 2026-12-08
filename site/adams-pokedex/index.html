@@ -505,7 +505,7 @@ footer a{color:inherit}
 <main id="list"></main>
 
 <footer>
-  Plaatjes en gegevens: <a href="https://pokeapi.co/">PokéAPI</a> · geluiden: <a href="https://pokemonshowdown.com/">Pokémon Showdown</a><br>
+  Plaatjes, geluiden en gegevens: <a href="https://pokeapi.co/">PokéAPI</a> en <a href="https://pokemonshowdown.com/">Pokémon Showdown</a><br>
   Pokémon © Nintendo, Creatures en GAME FREAK. Een fanproject voor Adam.
 </footer>
 
@@ -528,7 +528,8 @@ footer a{color:inherit}
 "use strict";
 const {mons: MONS, families: FAMILIES} = window.DEX;
 const IMG = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
-const CRY = id => `https://play.pokemonshowdown.com/audio/cries/${MONS[id][2]}.mp3`;
+const CRY_OGG = id => `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${id}.ogg`;
+const CRY_MP3 = id => `https://play.pokemonshowdown.com/audio/cries/${MONS[id][2]}.mp3`;
 
 // type: [colour, emoji, Dutch name]
 const TYPES = {
@@ -651,41 +652,115 @@ function utter(text, lang) {
   return u;
 }
 
-// One shared <audio> for cries. iPadOS lets an element play later (after the name is
-// spoken) only if play() was first called on it during a tap, so every tap primes it.
+// Sounds go through one AudioContext that is woken on a tap and then kept running, so a
+// cry never has to switch the speaker on (that switch is the click), and each cry fades in
+// and out. PokéAPI serves the cries with CORS, which Web Audio needs.
+let actx;
+function audio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  actx ||= new AC();
+  if (actx.state !== 'running') actx.resume().catch(() => {});
+  return actx;
+}
+if (navigator.audioSession) navigator.audioSession.type = 'playback';
+
+// Cries are mastered far louder or softer than the voice (Charizard is ~7 dB above it,
+// Fuecoco ~4 dB below), so each one is levelled to the voice, with a limiter catching peaks.
+const CRY_LEVEL = .155;  // lands cries at the voice's loudness (about -13.5 dBFS) after the limiter; raise for louder cries
+function loudness(buf) {  // RMS of the loudest 30% of 20 ms windows
+  const d = buf.getChannelData(0), win = Math.round(buf.sampleRate * .02), power = [];
+  for (let i = 0; i + win <= d.length; i += win) {
+    let sum = 0;
+    for (let k = i; k < i + win; k++) sum += d[k] * d[k];
+    power.push(sum / win);
+  }
+  power.sort((a, b) => b - a);
+  const top = power.slice(0, Math.max(1, Math.floor(power.length * .3)));
+  return Math.sqrt(top.reduce((a, b) => a + b, 0) / top.length);
+}
+
+let limiter;
+function cryOutput() {
+  if (!limiter) {
+    limiter = actx.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = .002;
+    limiter.release.value = .1;
+    limiter.connect(actx.destination);
+  }
+  return limiter;
+}
+
+const cries = new Map();  // id -> Promise<{buf, gain} | null>, the last few only
+function loadCry(id) {
+  if (!cries.has(id)) {
+    if (cries.size > 30) cries.delete(cries.keys().next().value);
+    cries.set(id, fetch(CRY_OGG(id))
+      .then(r => r.ok ? r.arrayBuffer() : null)
+      .then(b => b && actx.decodeAudioData(b))
+      .then(buf => buf && {buf, gain: Math.min(4, CRY_LEVEL / Math.max(loudness(buf), 1e-4))})
+      .catch(() => null));
+  }
+  return cries.get(id);
+}
+
+// Backup when a cry can't be decoded or the context is interrupted: a plain <audio> with
+// Showdown's MP3. iPadOS lets it play after the name only if play() was first called during
+// the tap, so every tap primes it, muted.
 const cryEl = new Audio();
 cryEl.preload = 'auto';
-let token = 0, cryToken = -1;
-if (navigator.audioSession) navigator.audioSession.type = 'playback';
+let token = 0, cryToken = -1, playing = null;
 
 function stopSound() {
   token++;
   synth?.cancel();
   cryEl.pause();
+  if (playing) {
+    const now = actx.currentTime;
+    playing.gain.gain.setTargetAtTime(0, now, .012);
+    playing.src.stop(now + .1);
+    playing = null;
+  }
 }
 
-function playCry(t) {
+async function playCry(t, id) {
   if (t !== token || cryToken === t) return;
   cryToken = t;
-  cryEl.currentTime = 0;
-  cryEl.muted = false;
-  cryEl.play().catch(() => {});
+  const cry = await loadCry(id);
+  if (t !== token) return;
+  if (cry && actx.state === 'running') {
+    const src = actx.createBufferSource(), gain = actx.createGain(), now = actx.currentTime + .01;
+    src.buffer = cry.buf;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(cry.gain, now + .015);
+    src.connect(gain).connect(cryOutput());
+    src.start(now);
+    playing = {src, gain};
+  } else {
+    cryEl.currentTime = 0;
+    cryEl.muted = false;
+    cryEl.play().catch(() => {});
+  }
 }
 
 function announce(id, lead) {
   stopSound();
   const t = token;
-  cryEl.muted = true;  // priming must stay silent: a few leaked milliseconds sound like a click
-  cryEl.src = CRY(id);
+  if (audio()) loadCry(id);
+  cryEl.muted = true;
+  cryEl.src = CRY_MP3(id);
   cryEl.play().catch(() => {});
   cryEl.pause();
-  if (!synth) return playCry(t);
+  if (!synth) return playCry(t, id);
   const name = SAY[id] || nameOf(id);
   if (lead) synth.speak(utter(lead, 'nl-NL'));
   const u = utter(name, 'en-US');
-  u.onend = () => setTimeout(() => playCry(t), 150);
+  u.onend = () => setTimeout(() => playCry(t, id), 150);
   synth.speak(u);
-  setTimeout(() => playCry(t), 2600 + 90 * name.length + (lead ? 1200 : 0));  // in case onend never fires
+  setTimeout(() => playCry(t, id), 2600 + 90 * name.length + (lead ? 1200 : 0));  // in case onend never fires
 }
 
 function sayDutch(text) {
@@ -693,13 +768,9 @@ function sayDutch(text) {
   synth?.speak(utter(text, 'nl-NL'));
 }
 
-let actx;
 // Soft sine chimes. The linear 25 ms fade-in and the smooth tail keep them click-free.
 function tone(freqs, {gap = .09, dur = .3, vol = .06} = {}) {
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  actx ||= new AC();
-  if (actx.state !== 'running') actx.resume();
+  if (!audio()) return;
   let t = actx.currentTime + .02;
   for (const f of freqs) {
     const o = actx.createOscillator(), g = actx.createGain();
