@@ -432,6 +432,8 @@ main{
   opacity:0;
 }
 .m-stage img.in{opacity:1}
+.m-stage.err img{display:none}
+.m-stage.err::after{content:"?";font-size:min(40vmin, 330px);font-weight:700;color:#2B2350}
 .mystery.shown .m-stage img{
   filter: drop-shadow(0 10px 4px rgba(43,35,80,.3));
   animation: reveal .8s cubic-bezier(.3,1.6,.5,1);
@@ -702,7 +704,8 @@ function loadCry(id) {
       .then(r => r.ok ? r.arrayBuffer() : null)
       .then(b => b && actx.decodeAudioData(b))
       .then(buf => buf && {buf, gain: Math.min(4, CRY_LEVEL / Math.max(loudness(buf), 1e-4))})
-      .catch(() => null));
+      .catch(() => null)
+      .then(cry => { if (!cry) cries.delete(id); return cry; }));  // retry on the next tap
   }
   return cries.get(id);
 }
@@ -712,16 +715,23 @@ function loadCry(id) {
 // the tap, so every tap primes it, muted.
 const cryEl = new Audio();
 cryEl.preload = 'auto';
-let token = 0, cryToken = -1, playing = null;
+let token = 0, cryToken = -1, playing = null, watchdog;
 
 function stopSound() {
   token++;
+  clearTimeout(watchdog);
   synth?.cancel();
   cryEl.pause();
   if (playing) {
-    const now = actx.currentTime;
-    playing.gain.gain.setTargetAtTime(0, now, .012);
-    playing.src.stop(now + .1);
+    const {src, gain, start} = playing, now = actx.currentTime;
+    if (start > now) {
+      src.stop();
+    } else {
+      gain.gain.cancelScheduledValues(now);  // drop the fade-in/out still ahead
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.setTargetAtTime(0, now, .012);
+      src.stop(now + .1);
+    }
     playing = null;
   }
 }
@@ -729,16 +739,21 @@ function stopSound() {
 async function playCry(t, id) {
   if (t !== token || cryToken === t) return;
   cryToken = t;
-  const cry = await loadCry(id);
+  clearTimeout(watchdog);
+  // a stalled download falls through to the MP3 instead of leaving him waiting
+  const cry = await Promise.race([loadCry(id), new Promise(r => setTimeout(r, 1200, null))]);
   if (t !== token) return;
-  if (cry && actx.state === 'running') {
-    const src = actx.createBufferSource(), gain = actx.createGain(), now = actx.currentTime + .01;
+  if (cry && actx?.state === 'running') {
+    const src = actx.createBufferSource(), gain = actx.createGain();
+    const start = actx.currentTime + .01, end = start + cry.buf.duration;
     src.buffer = cry.buf;
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(cry.gain, now + .015);
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(cry.gain, start + .015);
+    gain.gain.setValueAtTime(cry.gain, Math.max(start + .015, end - .02));
+    gain.gain.linearRampToValueAtTime(0, end);
     src.connect(gain).connect(cryOutput());
-    src.start(now);
-    playing = {src, gain};
+    src.start(start);
+    playing = {src, gain, start};
   } else {
     cryEl.currentTime = 0;
     cryEl.muted = false;
@@ -758,9 +773,13 @@ function announce(id, lead) {
   const name = SAY[id] || nameOf(id);
   if (lead) synth.speak(utter(lead, 'nl-NL'));
   const u = utter(name, 'en-US');
-  u.onend = () => setTimeout(() => playCry(t, id), 150);
+  // The cry follows the name. If speech never reports its end, a watchdog takes over,
+  // timed from when the name starts so a slow voice is not talked over.
+  const next = () => playCry(t, id);
+  u.onstart = () => { clearTimeout(watchdog); watchdog = setTimeout(next, 1500 + 120 * name.length); };
+  u.onend = u.onerror = () => setTimeout(next, 150);
   synth.speak(u);
-  setTimeout(() => playCry(t, id), 2600 + 90 * name.length + (lead ? 1200 : 0));  // in case onend never fires
+  watchdog = setTimeout(next, 4000 + (lead ? 1500 : 0));  // speech never started
 }
 
 function sayDutch(text) {
@@ -832,6 +851,7 @@ function toggleFave(id, heartEl) {
     burst(x, y, {n: 9, dist: 70, chars: ['♥'], colours: ['#FF4D7D', '#FF8FB1', '#FFC2D4']});
     sayDutch('Vriendje!');
   } else {
+    stopSound();
     tone([523, 392], {gap: .1});
   }
   renderShelf(on && id);
@@ -856,7 +876,7 @@ const SEARCH = Object.fromEntries(Object.keys(MONS).map(id => [id, plain(nameOf(
 
 function matches(id) {
   if (state.type && !typesOf(id).includes(state.type)) return false;
-  if (state.q && !(SEARCH[id].includes(state.q) || String(id) === state.q)) return false;
+  if (state.q && !(SEARCH[id].includes(state.q) || /^#?\d+$/.test(state.q) && +state.q.replace('#', '') === +id)) return false;
   return true;
 }
 
@@ -932,13 +952,14 @@ function newMystery() {
   mImg.src = IMG(id);
   mName.textContent = '';
   delete mName.dataset.split;
+  $('#mStage').classList.remove('err');
   $('#mHint').style.visibility = '';
   sayDutch('Wie is dat?');
   tone([392, 494, 587], {gap: .11});
 }
 
 function reveal() {
-  if (!mImg.classList.contains('in')) return;
+  if (!mImg.classList.contains('in') && !$('#mStage').classList.contains('err')) return;
   if (mystery.classList.contains('shown')) return announce(mysteryId);
   mystery.classList.add('shown');
   $('#mHint').style.visibility = 'hidden';
@@ -966,7 +987,14 @@ function closeMystery() {
 }
 $('#mClose').addEventListener('click', closeMystery);
 addEventListener('keydown', e => e.key === 'Escape' && !mystery.hidden && closeMystery());
-document.addEventListener('visibilitychange', () => document.hidden && stopSound());
+// iPadOS can hand back a home-screen app whose AudioContext says "running" but is silent,
+// so drop it when the app is hidden; the next tap builds a fresh one.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  stopSound();
+  actx?.close().catch(() => {});
+  actx = limiter = null;
+});
 
 /* ---------------- offline ---------------- */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
