@@ -546,7 +546,16 @@ main{
 @media (max-width: 540px){ .g-opt{width:min(42vw, 28vh)} }
 .g-opt img{width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s}
 .g-opt img.in{opacity:1}
-.g-opt.wrong{animation:nope .45s;opacity:.35;pointer-events:none}
+.g-opt{position:relative}
+.g-opt.wrong{animation:nope .45s;pointer-events:none}
+.g-opt.wrong img.in{opacity:.35}
+.g-opt.wrong::after{  /* the name of what he tapped */
+  content:attr(data-name);
+  position:absolute;left:50%;bottom:-.6em;transform:translateX(-50%);
+  padding:.1em .6em;border-radius:999px;background:#fff;
+  font-size:clamp(15px, 2.6vw, 24px);font-weight:700;white-space:nowrap;
+  box-shadow:0 3px 0 rgba(43,35,80,.18);
+}
 @keyframes nope{20%,60%{transform:translateX(-7%) rotate(-4deg)}40%,80%{transform:translateX(7%) rotate(4deg)}}
 .g-opt.right{animation:win .9s cubic-bezier(.3,1.6,.5,1);box-shadow:0 0 0 6px #5DBB3F, 0 7px 0 rgba(43,35,80,.2)}
 @keyframes win{30%{transform:scale(1.15) rotate(-4deg)}60%{transform:scale(1.08) rotate(3deg)}}
@@ -1267,7 +1276,7 @@ async function newRound() {
   gWrong = 0;
   gOptions.classList.remove('done');
   gOptions.innerHTML = options.map(id =>
-    `<button class="g-opt" data-id="${id}" aria-label="${nameOf(id)}"><img src="${IMG(id)}" alt="" crossorigin="anonymous" draggable="false"></button>`).join('');
+    `<button class="g-opt" data-id="${id}" data-name="${nameOf(id)}" aria-label="${nameOf(id)}"><img src="${IMG(id)}" alt="" crossorigin="anonymous" draggable="false"></button>`).join('');
   const gName = $('#gName');
   gName.style.setProperty('--tc', colourOf(target));
   gName.textContent = nameOf(target);
@@ -1296,7 +1305,8 @@ gOptions.addEventListener('click', e => {
     b.classList.add('wrong');
     tone([392, 330], {gap: .1, vol: .05});
     if (++gWrong >= 2) gOptions.querySelector(`.g-opt[data-id="${gTarget}"]`)?.classList.add('hint');
-    return speak([['No, not good!', 'en-US']], () => { gTimer = setTimeout(ask, 300); });
+    // name both, so a miss still teaches a name
+    return speak([[`No, not good! This is ${sayName(id)}, not ${sayName(gTarget)}.`, 'en-US']], () => { gTimer = setTimeout(ask, 300); });
   }
   gOptions.classList.add('done');
   b.classList.remove('hint');
