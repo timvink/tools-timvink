@@ -1,7 +1,7 @@
 // The app shell is cached on install so the first visit already works offline; it stays
-// network-first, so updates still arrive. Artwork and cries are cached the first time they
+// network-first, so updates still arrive. Artwork and recordings are cached the first time they
 // are used: scrolling back is instant and they work offline.
-const SHELL = 'adams-pokedex-shell-v4';
+const SHELL = 'adams-pokedex-shell-v5';
 const MEDIA = 'adams-pokedex-media-v1';
 
 self.addEventListener('install', e => e.waitUntil(
@@ -27,7 +27,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.hostname === 'raw.githubusercontent.com') {
+  if (url.hostname === 'raw.githubusercontent.com' || url.origin === location.origin && url.pathname.includes('/voice/')) {
     e.respondWith(caches.open(MEDIA).then(c => c.match(req)).then(hit => hit || fetch(req).then(res => store(e, MEDIA, req, res))));
   } else if (url.origin === location.origin) {
     const cached = () => caches.open(SHELL).then(c => c.match(req, {ignoreSearch: true})
