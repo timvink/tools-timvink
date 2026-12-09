@@ -561,6 +561,9 @@ const nameOf = id => MONS[id][0];
 const typesOf = id => MONS[id][1];
 const colourOf = id => TYPES[typesOf(id)[0]][0];
 const pick = a => a[Math.floor(Math.random() * a.length)];
+// Fisher–Yates: every order equally likely. Sorting with a random comparator is not (it put
+// the right answer in the middle far more often).
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
 /* ---------------- favourites ---------------- */
@@ -924,7 +927,7 @@ async function newRound() {
   const sayable = await Promise.all(options.map(id => actx ? loadClip(id) : null));
   if (round !== gRound) return;
   const target = options[Math.max(0, sayable.findIndex(Boolean))];
-  options.sort(() => Math.random() - .5);
+  shuffle(options);
   gTarget = target;
   gWrong = 0;
   gOptions.classList.remove('done');
