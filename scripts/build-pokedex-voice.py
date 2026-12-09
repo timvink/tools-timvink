@@ -28,13 +28,11 @@ DUTCH = ("Xander", 175, 1.5)
 SPOKEN = {29: "Nidoran", 32: "Nidoran", 83: "Farfetched", 233: "Porygon 2", 250: "Ho Oh",
           474: "Porygon Z", 772: "Type Null", 865: "Sirfetched"}
 
-TYPES = {  # type: (Dutch name, Dutch attack)
-    "normal": ("Normaal", "Kopstoot"), "fire": ("Vuur", "Vuurstraal"), "water": ("Water", "Waterkanon"),
-    "grass": ("Gras", "Bladerstorm"), "electric": ("Elektrisch", "Bliksemschicht"), "ice": ("IJs", "IJsstraal"),
-    "fighting": ("Vechten", "Karateslag"), "poison": ("Gif", "Gifwolk"), "ground": ("Grond", "Aardbeving"),
-    "flying": ("Vliegend", "Windvlaag"), "psychic": ("Psychisch", "Psychische golf"), "bug": ("Insect", "Insectenzwerm"),
-    "rock": ("Steen", "Steenregen"), "ghost": ("Geest", "Schaduwbal"), "dragon": ("Draak", "Drakenadem"),
-    "dark": ("Duister", "Duistere klauw"), "steel": ("Staal", "Stalen staart"), "fairy": ("Fee", "Feeënstof"),
+TYPES = {  # type: Dutch name
+    "normal": "Normaal", "fire": "Vuur", "water": "Water", "grass": "Gras", "electric": "Elektrisch",
+    "ice": "IJs", "fighting": "Vechten", "poison": "Gif", "ground": "Grond", "flying": "Vliegend",
+    "psychic": "Psychisch", "bug": "Insect", "rock": "Steen", "ghost": "Geest", "dragon": "Draak",
+    "dark": "Duister", "steel": "Staal", "fairy": "Fee",
 }
 
 PHRASES = {
@@ -46,14 +44,7 @@ PHRASES = {
     "en-super": (ENGLISH, "Super job, Adam!"),
     "nl-hoi-adam": (DUTCH, "Hoi Adam!"),
     "nl-vriendje": (DUTCH, "Vriendje!"),
-    "nl-wordt": (DUTCH, "wordt"),
-    "nl-size-0": (DUTCH, "is veel kleiner dan jij!"),
-    "nl-size-1": (DUTCH, "is kleiner dan jij!"),
-    "nl-size-2": (DUTCH, "is net zo groot als jij!"),
-    "nl-size-3": (DUTCH, "is groter dan jij!"),
-    "nl-size-4": (DUTCH, "is veel en veel groter dan jij!"),
-    **{f"nl-type-{t}": (DUTCH, name) for t, (name, _) in TYPES.items()},
-    **{f"nl-move-{t}": (DUTCH, move + "!") for t, (_, move) in TYPES.items()},
+    **{f"nl-type-{t}": (DUTCH, name) for t, name in TYPES.items()},
 }
 
 # Trim silence at both ends (not inside, so "Yes! Good job!" keeps its pause), then fade

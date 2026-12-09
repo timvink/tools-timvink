@@ -2,7 +2,7 @@
   "id": "/adams-pokedex/",
   "name": "Adams Pokédex",
   "short_name": "Pokédex",
-  "description": "Een Pokédex voor een vierjarige: tik op een Pokémon en hoor zijn naam, zie hem bewegen, aanvallen en evolueren.",
+  "description": "Een Pokédex voor een vierjarige: tik op een Pokémon en hoor zijn naam, en speel Where is…?.",
   "lang": "nl",
   "dir": "ltr",
   "start_url": "./",

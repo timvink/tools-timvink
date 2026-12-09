@@ -227,7 +227,6 @@ main{
   width:var(--arrow);
   height:var(--arrow);
   color: rgba(43,35,80,.38);
-  transition: transform .15s;
 }
 /* many final forms (Eevee): parent on top, the evolutions wrap below it */
 .node.fan{flex-direction:column;flex:1 1 auto}
@@ -390,28 +389,15 @@ main{
 }
 .up.away{transform:scale(0);opacity:0;pointer-events:none}
 
-/* ---------- tapped card: tap again to open ---------- */
-.card.awake{box-shadow: 0 0 0 4px var(--tc), 0 5px 0 rgba(43,35,80,.1); animation: awake 1.4s ease-in-out infinite}
-.card.awake::after{
-  content:"✨";
-  position:absolute;top:-.7em;left:50%;
-  font-size: clamp(18px, calc(var(--card) * .16), 30px);
-  animation: float 1.2s ease-in-out infinite;
-  pointer-events:none;
-}
-@keyframes awake{50%{box-shadow: 0 0 0 7px color-mix(in srgb, var(--tc) 55%, transparent), 0 5px 0 rgba(43,35,80,.1)}}
-@keyframes float{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-6px) scale(1.15)}}
 .evo{
   flex:none;
   display:grid;place-items:center;
-  min-width:44px;min-height:44px;
+  min-width:44px;
   margin: 0 calc(var(--gap) * .2);
-  border-radius:50%;
 }
-.evo:active .arrow{transform:scale(1.3)}
 .fan .evo .arrow{transform:rotate(90deg)}
 
-/* ---------- overlays (big view, game) ---------- */
+/* ---------- overlay (game) ---------- */
 .overlay{
   position:fixed;inset:0;z-index:50;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -441,91 +427,6 @@ main{
   white-space:nowrap;
 }
 .pill.wave span{display:inline-block;animation:letter .6s calc(var(--i) * 60ms) both}
-
-/* big view */
-.detail{
-  --r1: color-mix(in srgb, var(--tc) 28%, #fff);
-  --r2: color-mix(in srgb, var(--tc) 44%, #fff);
-  background:var(--r2);
-  gap:clamp(6px, 1.4vh, 14px);
-}
-.d-stage{
-  width:min(86vw, 50vh, 440px);
-  aspect-ratio:1;
-  display:grid;place-items:center;
-  cursor:pointer;
-}
-.d-stage::before{  /* soft ground shadow */
-  content:"";position:absolute;left:22%;right:22%;bottom:6%;height:9%;
-  border-radius:50%;background:rgba(43,35,80,.16);filter:blur(4px);
-}
-.d-poke{position:relative;display:grid;place-items:center;width:100%;height:100%}
-.d-poke img{max-width:100%;max-height:100%;opacity:0;transition:opacity .25s, filter .35s}
-.d-poke img.in{opacity:1}
-.d-poke img.pix{image-rendering:pixelated}
-.d-poke img.hd{width:92%;height:92%;object-fit:contain;filter: drop-shadow(0 8px 4px rgba(43,35,80,.25))}
-.d-poke.hop img{animation:hop .7s cubic-bezier(.3,.7,.4,1.2);transform-origin:50% 92%}
-.d-poke.lunge{animation:lunge .9s cubic-bezier(.3,.7,.3,1)}
-@keyframes lunge{20%{transform:translate(9%,4%) scale(.94)}45%{transform:translate(-16%,-8%) scale(1.1)}70%{transform:none}}
-.d-poke.glow img{filter: brightness(0) invert(1) drop-shadow(0 0 14px #fff) drop-shadow(0 0 30px var(--tc))}
-.d-poke.swap{animation:swap .18s ease-out}
-@keyframes swap{from{transform:scale(.82)}}
-.d-poke.born img{animation: reveal .8s cubic-bezier(.3,1.6,.5,1)}
-@keyframes reveal{from{transform:scale(.6)}}
-.d-types{display:flex;gap:8px}
-.d-types span{
-  font-size:clamp(15px, 2.4vw, 20px);font-weight:700;
-  padding:4px 12px 4px 8px;border-radius:999px;
-  background: color-mix(in srgb, var(--c) 30%, #fff);
-  border:2px solid #fff;
-}
-.d-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.d-btn{
-  padding:12px 22px;
-  border-radius:999px;
-  background:#fff;
-  font-size:clamp(19px, 3vw, 26px);
-  font-weight:700;
-  box-shadow:0 5px 0 rgba(43,35,80,.2);
-  transition: transform .12s;
-}
-.d-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(43,35,80,.2)}
-.d-btn.on{background:var(--ink);color:#fff}
-.d-family{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:min(96vw, 820px)}
-.d-fam{
-  position:relative;
-  width:clamp(52px, 9vmin, 76px);aspect-ratio:1;
-  border-radius:50%;
-  background:#fff;
-  box-shadow:0 3px 0 rgba(43,35,80,.15);
-  opacity:.75;
-}
-.d-fam img{width:100%;height:100%;object-fit:contain;padding:5px}
-.d-fam.on{opacity:1;box-shadow:0 0 0 4px var(--tc), 0 3px 0 rgba(43,35,80,.15)}
-.d-fam.next{opacity:1}
-.d-fam.next::after{content:"✨";position:absolute;top:-8px;right:-6px;font-size:20px;animation:beat 1.2s ease-in-out infinite}
-#attackCanvas{position:fixed!important;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-.flash{position:fixed!important;inset:0;background:#fff;pointer-events:none;z-index:4;animation:flash .7s ease-out forwards}
-@keyframes flash{from{opacity:0}25%{opacity:.75}to{opacity:0}}
-
-/* how big? */
-.d-size{position:absolute!important;inset:0;display:flex;flex-direction:column;justify-content:flex-end}
-.sz-scene{display:flex;align-items:flex-end;justify-content:center;gap:6%;flex:1;min-height:0;padding-bottom:4px}
-.sz-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
-.sz-item svg, .sz-item canvas, .sz-item img{display:block;max-width:none}
-.sz-mon canvas, .sz-mon img{animation: grow .9s cubic-bezier(.3,1.5,.5,1) both;transform-origin:50% 100%;filter: drop-shadow(0 6px 3px rgba(43,35,80,.25))}
-@keyframes grow{from{transform:scale(.1)}}
-.sz-adam svg{filter: drop-shadow(0 6px 3px rgba(43,35,80,.25))}
-.sz-adam .arm{transform-origin:29px 31.2px;animation:wave-arm 1s ease-in-out 3}
-@keyframes wave-arm{25%{transform:rotate(-14deg)}75%{transform:rotate(8deg)}}
-.sz-ground{height:5px;border-radius:3px;background:rgba(43,35,80,.35)}
-.sz-unknown{display:grid;place-items:center;border-radius:20%;background:rgba(255,255,255,.7);font-weight:700;font-size:clamp(14px, 4vw, 40px)}
-.sz-label{
-  margin-top:6px;
-  font-size:clamp(14px, 2.3vw, 19px);font-weight:700;line-height:1.15;text-align:center;
-  background:#fff;border-radius:12px;padding:3px 9px;
-  white-space:nowrap;
-}
 
 /* where is ...? */
 .game{background:#FFC93C;gap:clamp(10px, 2.5vh, 26px)}
@@ -587,7 +488,7 @@ footer a{color:inherit}
 
 <header>
   <h1 class="title" id="title" aria-label="Adams Pokédex"></h1>
-  <p class="hello">Tik op een Pokémon! <span class="hand">👆</span> Nog een keer? Dan komt hij tot leven! ✨</p>
+  <p class="hello">Tik op een Pokémon! <span class="hand">👆</span></p>
 </header>
 
 <section class="friends" aria-label="Adams vriendjes">
@@ -610,28 +511,11 @@ footer a{color:inherit}
 <main id="list"></main>
 
 <footer>
-  Plaatjes, bewegende Pokémon en gegevens: <a href="https://pokeapi.co/">PokéAPI</a> en <a href="https://pokemonshowdown.com/">Pokémon Showdown</a><br>
+  Plaatjes en gegevens: <a href="https://pokeapi.co/">PokéAPI</a><br>
   Pokémon © Nintendo, Creatures en GAME FREAK. Een fanproject voor Adam.
 </footer>
 
 <button class="round up away" id="up" aria-label="Naar boven">⬆️</button>
-
-<div class="overlay detail" id="detail" hidden>
-  <div class="rays"></div>
-  <button class="round x-close" id="dClose" aria-label="Sluiten">✕</button>
-  <div class="d-stage" id="dStage">
-    <div class="d-poke" id="dPoke"><img id="dImg" alt="" crossorigin="anonymous" draggable="false"></div>
-    <div class="d-size" id="dSize" hidden></div>
-  </div>
-  <div class="pill" id="dName"></div>
-  <div class="d-types" id="dTypes"></div>
-  <div class="d-actions">
-    <button class="d-btn" id="dAttack"></button>
-    <button class="d-btn" id="dSizeBtn">📏 Hoe groot?</button>
-  </div>
-  <div class="d-family" id="dFamily"></div>
-  <canvas id="attackCanvas"></canvas>
-</div>
 
 <div class="overlay game" id="game" hidden>
   <div class="rays"></div>
@@ -644,14 +528,10 @@ footer a{color:inherit}
 <div id="fx"></div>
 
 <script src="data.js"></script>
-<script src="attacks.js"></script>
 <script>
 "use strict";
 const {mons: MONS, families: FAMILIES} = window.DEX;
 const IMG = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
-const ANIM = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${id}.gif`;
-const STILL = new Set(window.DEX.still);  // no moving sprite: show the artwork
-const ADAM_CM = 110;  // Adam's height in cm, for the size comparison
 
 // type: [colour, emoji, Dutch name]
 const TYPES = {
@@ -694,8 +574,7 @@ if (faves.length) keepStorage();
 
 /* ---------------- rendering ---------------- */
 const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.5S2 14.3 2 7.6A5.1 5.1 0 0 1 12 5.2a5.1 5.1 0 0 1 10 2.4c0 6.7-10 12.9-10 12.9z"/></svg>';
-const arrow = (from, to = '') => `<button class="evo" data-from="${from}" data-to="${to}" aria-label="Evolueer">` +
-  '<svg class="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 20h24M21 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+const ARROW = '<span class="evo"><svg class="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 20h24M21 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 
 function card(id) {
   const [name, types, rarity] = MONS[id];
@@ -713,18 +592,17 @@ function card(id) {
 // other branches stack, so Silcoon -> Beautifly and Cascoon -> Dustox keep their own line.
 function tree([id, ...kids]) {
   if (kids.length > 2 && kids.every(k => k.length === 1)) {
-    return `<div class="node fan">${card(id)}<div class="kids"><div class="branch">${arrow(id)}<div class="grid">${kids.map(k => card(k[0])).join('')}</div></div></div></div>`;
+    return `<div class="node fan">${card(id)}<div class="kids"><div class="branch">${ARROW}<div class="grid">${kids.map(k => card(k[0])).join('')}</div></div></div></div>`;
   }
-  const branches = kids.map(k => `<div class="branch">${arrow(id, k[0])}${tree(k)}</div>`).join('');
+  const branches = kids.map(k => `<div class="branch">${ARROW}${tree(k)}</div>`).join('');
   return `<div class="node">${card(id)}${kids.length ? `<div class="kids">${branches}</div>` : ''}</div>`;
 }
 
 const flat = ([id, ...kids]) => [id, ...kids.flatMap(flat)];
-const KIDS = {}, FAMILY = {};  // id -> ids it evolves into; id -> its whole family in tree order
+const FAMILY = {};  // id -> its whole family
 for (const f of FAMILIES) {
   const ids = flat(f);
   for (const i of ids) FAMILY[i] = ids;
-  (function walk([id, ...kids]) { KIDS[id] = kids.map(k => k[0]); kids.forEach(walk); })(f);
 }
 const leaf = node => node.length === 1 ? node[0] : leaf(node[node.length - 1]);
 
@@ -895,9 +773,6 @@ function wave(el) {
 /* ---------------- interactions ---------------- */
 function tapCard(cardEl) {
   const id = +cardEl.dataset.id;
-  if (cardEl.classList.contains('awake')) return openDetail(id);
-  document.querySelectorAll('.card.awake').forEach(c => c.classList.remove('awake'));
-  cardEl.classList.add('awake');
   announce(id);
   restart(cardEl, 'hop');
   wave(cardEl.querySelector('.name'));
@@ -928,9 +803,7 @@ document.addEventListener('click', e => {
   const heart = e.target.closest('.heart');
   if (heart) return toggleFave(+heart.closest('.card').dataset.id, heart);
   const cardEl = e.target.closest('.card');
-  if (cardEl) return tapCard(cardEl);
-  const evo = e.target.closest('.evo');
-  if (evo) return openDetail(+evo.dataset.from, +evo.dataset.to || pick(KIDS[+evo.dataset.from]));
+  if (cardEl) tapCard(cardEl);
 });
 
 $('#title').addEventListener('click', () => {
@@ -1005,236 +878,6 @@ addEventListener('scroll', () => {
   requestAnimationFrame(() => { up.classList.toggle('away', scrollY < 900); ticking = false; });
 }, {passive: true});
 up.addEventListener('click', () => scrollTo({top: 0, behavior: 'smooth'}));
-
-/* ---------------- big view: a moving Pokémon, attack, evolve, how big ---------------- */
-const detail = $('#detail'), dPoke = $('#dPoke'), dImg = $('#dImg'), dName = $('#dName'), dSize = $('#dSize');
-let current = 0, evolving = 0, evoChimes = [];  // evolving: token of the running evolution, 0 when idle
-
-function showMon(id) {
-  current = id;
-  window.PokeAttack?.stop();
-  dPoke.classList.remove('glow');  // an evolution that was cut short
-  const [name, types] = MONS[id];
-  detail.style.setProperty('--tc', colourOf(id));
-  dImg.classList.remove('in', 'pix');
-  dImg.classList.add('hd');
-  dImg.removeAttribute('style');
-  dImg.src = IMG(id);  // usually cached from the list, so something shows at once
-  if (!STILL.has(id)) {
-    // Then the moving sprite. It is small (Pikachu is 60 px): scale it up with crisp pixels.
-    const gif = new Image();
-    gif.crossOrigin = 'anonymous';
-    gif.onload = () => {
-      if (current !== id || evolving) return;
-      const k = Math.min(6, $('#dStage').clientWidth * .82 / Math.max(gif.naturalWidth, gif.naturalHeight));
-      dImg.classList.replace('hd', 'pix');
-      dImg.style.width = `${gif.naturalWidth * k}px`;
-      dImg.style.height = `${gif.naturalHeight * k}px`;
-      dImg.src = gif.src;
-    };
-    gif.src = ANIM(id);
-  }
-  dName.style.setProperty('--tc', colourOf(id));
-  dName.textContent = name;
-  delete dName.dataset.split;
-  wave(dName);
-  $('#dTypes').innerHTML = types.map(t => `<span style="--c:${TYPES[t][0]}">${TYPES[t][1]} ${TYPES[t][2]}</span>`).join('');
-  $('#dAttack').textContent = `${TYPES[types[0]][1]} Aanval!`;
-  const fam = FAMILY[id];
-  $('#dFamily').innerHTML = fam.length < 2 ? '' : fam.map(i =>
-    `<button class="d-fam${i === id ? ' on' : ''}${KIDS[id].includes(i) ? ' next' : ''}" data-id="${i}" aria-label="${nameOf(i)}">` +
-    `<img src="${IMG(i)}" alt="" crossorigin="anonymous" draggable="false"></button>`).join('');
-  setSizeMode(false);
-}
-
-function openDetail(id, evolveTo) {
-  detail.hidden = false;
-  document.body.style.overflow = 'hidden';
-  showMon(id);
-  if (evolveTo) return evolve(evolveTo);
-  announce(id);
-  tone([523, 784], {gap: .08});
-}
-
-function closeDetail() {
-  stopSound();
-  if (evolving) fadeOut(evoChimes);  // its rising chimes are already scheduled
-  evolving = 0;
-  sizeReq++;
-  detail.querySelectorAll('.flash').forEach(f => f.remove());
-  window.PokeAttack?.stop();
-  detail.hidden = true;
-  document.body.style.overflow = '';
-  document.querySelectorAll('.card.awake').forEach(c => c.classList.remove('awake'));
-}
-
-function pokeTap() {
-  if (evolving) return;
-  setSizeMode(false);
-  restart(dPoke, 'hop');
-  wave(dName);
-  announce(current);
-}
-
-function attack() {
-  if (evolving) return;
-  const type = typesOf(current)[0];
-  setSizeMode(false);
-  restart(dPoke, 'lunge');
-  announce(current, {after: `nl-move-${type}`});
-  const r = dPoke.getBoundingClientRect();
-  window.PokeAttack?.play(type, {
-    canvas: $('#attackCanvas'),
-    from: {x: r.left + r.width / 2, y: r.top + r.height / 2},
-    to: {x: innerWidth * .14, y: Math.max(40, r.top + r.height * .25)},
-    shakeEl: $('#dStage'),
-  });
-}
-
-const preload = src => new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = i.onerror = r; i.src = src; });
-
-// A white, glowing shape switches between the two forms faster and faster, then pops open.
-async function evolve(to) {
-  if (evolving) return;
-  const from = current, t = evolving = Date.now();
-  window.PokeAttack?.stop();
-  setSizeMode(false);
-  say([from, 'nl-wordt']);
-  if (!STILL.has(to)) preload(ANIM(to));
-  // a cold download can take seconds: wait a moment at most, the glow hides the rest
-  await Promise.race([Promise.all([preload(IMG(from)), preload(IMG(to))]), sleep(1200)]);
-  if (evolving !== t) return;
-  dImg.removeAttribute('style');
-  dImg.classList.remove('pix');
-  dImg.classList.add('hd', 'in');
-  dImg.src = IMG(from);
-  dPoke.classList.add('glow');
-  evoChimes = tone([392, 523, 659, 784, 1047, 1319], {gap: .45, dur: .5, vol: .045});
-  let showTo = false;
-  for (const ms of [520, 440, 370, 310, 260, 220, 190, 160, 140, 125, 115, 110]) {
-    await sleep(ms);
-    if (evolving !== t) return;
-    showTo = !showTo;
-    dImg.src = IMG(showTo ? to : from);
-    restart(dPoke, 'swap');
-  }
-  await sleep(160);
-  if (evolving !== t) return;
-  const flash = document.createElement('div');
-  flash.className = 'flash';
-  flash.addEventListener('animationend', () => flash.remove());
-  flash.addEventListener('animationcancel', () => flash.remove());
-  detail.appendChild(flash);
-  await sleep(180);
-  if (evolving !== t) return;
-  evolving = 0;
-  dPoke.classList.remove('glow');
-  showMon(to);
-  restart(dPoke, 'born');
-  const [x, y] = centre(dPoke);
-  burst(x, y, {n: 36, dist: Math.min(innerWidth, innerHeight) * .45, chars: ['★', '✦', '●', '♥'],
-               colours: ['#fff', '#FFD43B', '#FF6B9D', colourOf(to)], size: [16, 34], t: 1.2});
-  tone([523, 659, 784, 1047], {gap: .09, dur: .4});
-  announce(to);
-}
-
-/* how big: Adam next to the Pokémon, both to scale */
-// Adam: 1 viewBox unit is 1 cm of a 110 cm boy. His colours can be set with --skin, --hair,
-// --shirt, --shorts and --shoes on .sz-adam.
-const ADAM_SVG = h => `<svg viewBox="0 0 51 110" style="height:${h}px;width:${h * 51 / 110}px" aria-hidden="true"><g stroke="#2B2350" stroke-width=".8" stroke-linejoin="round" stroke-linecap="round"><g fill="var(--skin,#F3C9A6)"><rect x="15.9" y="22" width="7" height="7"/><path d="M10.2 63H18.8L17.2 94H9.8ZM28.6 63H20L21.6 94H29Z"/></g><g fill="#2B2350" opacity=".15" stroke="none"><rect x="15.9" y="22" width="7" height="7"/><path d="M16.4 67H18.6L17.4 91H15.2ZM26.4 67H28.6L28.9 91H26.7Z"/></g><g fill="#fff"><rect x="9.8" y="90.6" width="7.6" height="6.4" rx="1.8"/><rect x="21.4" y="90.6" width="7.6" height="6.4" rx="1.8"/></g><path d="M6.2 105.6C5.8 99.6 8.6 96 12.2 96C16 96 17.2 98.6 17.2 105.6ZM32.6 105.6C33 99.6 30.2 96 26.6 96C22.8 96 21.6 98.6 21.6 105.6Z" fill="var(--shoes,#2FA0E0)"/><path d="M6.2 103.2H17.2V105.6H6.2ZM32.6 103.2H21.6V105.6H32.6Z" fill="#2B2350" opacity=".15" stroke="none"/><path d="M10.4 99.2L14.6 98.8M10.2 101.4L15 101M28.4 99.2L24.2 98.8M28.6 101.4L23.8 101" stroke="#fff" stroke-width=".8"/><path d="M5.6 105H17.7V108Q17.7 109.6 16.1 109.6H7.2Q5.6 109.6 5.6 108ZM33.2 105H21.1V108Q21.1 109.6 22.7 109.6H31.6Q33.2 109.6 33.2 108Z" fill="#fff"/><path d="M9.6 51H29.2L31.4 74Q26.2 75.4 20.8 74.4L19.4 65.4L18 74.4Q12.6 75.4 7.4 74Z" fill="var(--shorts,#3E64B5)"/><path d="M26 59L29.6 56.6L31 73.6Q28 74.8 25.2 75Z" fill="#2B2350" opacity=".15" stroke="none"/><path d="M9.2 33Q5.8 41 4.4 48" fill="none" stroke-width="5.8"/><ellipse cx="4.2" cy="50.2" rx="3.2" ry="3.4" fill="var(--skin,#F3C9A6)"/><path d="M9.2 33Q5.8 41 4.4 48" fill="none" stroke="var(--skin,#F3C9A6)" stroke-width="4.2"/><path d="M4.8 48.4Q6.4 49.4 5.8 51.4" fill="none" stroke-width=".6"/><path d="M15.6 26.4Q19.4 30 23.2 26.4L28.2 27.8Q30.4 28.6 30.2 31.4L29.6 36C31.4 42 31.8 50 29.8 55.2Q19.4 58.2 9 55.2C7 50 7.4 42 9.2 36L8.6 31.4Q8.4 28.6 10.6 27.8Z" fill="var(--shirt,#EE4B4B)"/><path d="M26.8 31Q30 32 30 33L29.6 36C31.4 42 31.8 50 29.8 55.2Q27.4 56.2 25 56.8Q28.8 46 26.8 31Z" fill="#2B2350" opacity=".15" stroke="none"/><path d="M13.9 32.1L13.2 38L4 36.1L5.7 30.3A4.2 4.2 0 0 1 13.9 32.1Z" fill="var(--shirt,#EE4B4B)"/><path d="M19.9 34.9L24.5 34.9L21.5 40.2L24.8 40.2L16.1 50.4L18.2 43.6L14 43.6Z" fill="#FFD43B"/><path d="M20.7 36.2L16.7 42.4" stroke="#fff" stroke-width=".7" opacity=".75"/><g fill="var(--skin,#F3C9A6)"><circle cx="7.3" cy="17" r="2.7"/><circle cx="31.5" cy="17" r="2.7"/><ellipse cx="19.4" cy="15.6" rx="12.3" ry="10.8"/></g><path d="M31.2 15.4Q30.8 10 27 8.8Q25.6 12.6 23 9Q21.2 13 18.8 9Q17 12.8 14.6 9.2Q12.8 12.2 11.2 9.6Q8.4 11 7.8 15.6L7.8 16.9Q8.4 12.3 11.2 10.9Q12.8 13.5 14.6 10.5Q17 14.1 18.8 10.3Q21.2 14.3 23 10.3Q25.6 13.9 27 10.1Q30.8 11.3 31.2 16.7Z" fill="#2B2350" opacity=".15" stroke="none"/><g fill="#2B2350"><ellipse cx="14.6" cy="16.6" rx="1.8" ry="2.4"/><ellipse cx="24.2" cy="16.6" rx="1.8" ry="2.4"/></g><g fill="#fff" stroke="none"><circle cx="15.3" cy="15.5" r=".9"/><circle cx="14" cy="17.9" r=".45"/><circle cx="25" cy="15.5" r=".9"/><circle cx="23.6" cy="17.9" r=".45"/></g><g fill="#FF6F7F" opacity=".5" stroke="none"><ellipse cx="11.2" cy="20.8" rx="2.4" ry="1.5"/><ellipse cx="27.6" cy="20.8" rx="2.4" ry="1.5"/></g><path d="M16.3 20.9Q19.4 22 22.5 20.9Q22.1 24.8 19.4 24.8Q16.7 24.8 16.3 20.9Z" fill="#8E2F45" stroke-width=".6"/><path d="M17.7 24Q19.4 22.7 21.1 24Q19.4 25.1 17.7 24Z" fill="#F27B8C" stroke="none"/><path d="M16.9 21.4Q19.4 22.3 21.9 21.4L21.7 22.1Q19.4 22.9 17.1 22.1Z" fill="#fff" stroke="none"/><path d="M18.7 19.2Q19.4 19.7 20.1 19.2" fill="none" stroke-width=".6" opacity=".6"/><path d="M6.4 16.6C4.8 8.6 10 2.6 17 2.3C17.4 .9 19.2 .4 21 .4C20.2 1.2 20 1.8 20.2 2.4C28.4 2.8 34 8.6 32.4 16.6L31.2 15.4Q30.8 10 27 8.8Q25.6 12.6 23 9Q21.2 13 18.8 9Q17 12.8 14.6 9.2Q12.8 12.2 11.2 9.6Q8.4 11 7.8 15.6Z" fill="var(--hair,#7B4A2A)"/><path d="M10 8Q12.4 4.6 16.4 4.2" fill="none" stroke="#fff" stroke-width="1.2" opacity=".45"/><g class="arm"><path d="M31 30Q37.2 27.6 40.2 18.6" fill="none" stroke-width="5.8"/><g transform="translate(41.8 14.4) rotate(23)"><path d="M-3 3.8C-3.7 1.8-3.8 .2-3.5-1L-5.5-2.9C-6.3-3.7-5.5-4.9-4.6-4.4L-3-3.1L-3.1-6.3C-3.1-7.8-1.3-7.8-1.3-6.5L-1.3-7.2C-1.3-8.7 .4-8.7 .4-7.2L.4-6.6C.4-8.1 2.1-8.1 2.1-6.6L2.1-5.3C2.1-6.5 3.7-6.5 3.7-5.3L3.7-.9C3.7 1.8 3.2 2.9 2.6 3.8Z" fill="var(--skin,#F3C9A6)"/><path d="M-1.3-6.5V-4.7M.4-6.6V-4.7M2.1-5.3V-3.8" fill="none" stroke-width=".5"/></g><path d="M31 30Q37.2 27.6 40.2 18.6" fill="none" stroke="var(--skin,#F3C9A6)" stroke-width="4.2"/><path d="M26.6 27.8L31.2 23.9L36.6 31.6L31.4 34.6A4.2 4.2 0 0 1 26.6 27.8Z" fill="var(--shirt,#EE4B4B)"/></g></g></svg>`;
-const cm = n => n < 100 ? `${n} cm` : `${(n / 100).toLocaleString('nl-NL', {maximumFractionDigits: 2})} m`;
-const shapes = new Map();  // id -> {el, w, h}: the artwork trimmed to the Pokémon itself
-
-async function croppedArt(id) {
-  if (shapes.has(id)) return shapes.get(id);
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.src = IMG(id);
-  await img.decode().catch(() => {});
-  if (!img.naturalWidth) return null;  // not loaded (offline?): try again next time
-  let shape = {el: img, w: img.naturalWidth, h: img.naturalHeight};
-  try {  // trim the empty border, so the visible Pokémon is what gets measured
-    const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true});
-    c.width = img.naturalWidth; c.height = img.naturalHeight;
-    g.drawImage(img, 0, 0);
-    const {data} = g.getImageData(0, 0, c.width, c.height);
-    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
-    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
-      if (data[(y * c.width + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    }
-    if (x1 >= 0) {
-      const out = document.createElement('canvas');
-      out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
-      out.getContext('2d').drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
-      shape = {el: out, w: out.width, h: out.height};
-    }
-  } catch {}
-  shapes.set(id, shape);
-  return shape;
-}
-
-function copyOf(el) {
-  if (el.tagName !== 'CANVAS') return el.cloneNode();
-  const c = document.createElement('canvas');
-  c.width = el.width; c.height = el.height;
-  c.getContext('2d').drawImage(el, 0, 0);
-  return c;
-}
-
-let sizeMode = false, sizeReq = 0;
-function setSizeMode(on) {
-  sizeMode = on;
-  sizeReq++;
-  dSize.hidden = !on;
-  dPoke.style.visibility = on ? 'hidden' : '';
-  $('#dSizeBtn').classList.toggle('on', on);
-}
-
-function showSize() {
-  if (evolving) return;
-  if (sizeMode) return stopSound(), setSizeMode(false);
-  renderSize();
-}
-
-async function renderSize() {
-  const id = current, monCm = MONS[id][3], name = nameOf(id);
-  setSizeMode(true);
-  const req = sizeReq;
-  dSize.innerHTML = '';
-  const shape = await croppedArt(id);
-  if (req !== sizeReq) return;  // closed, hidden, toggled or another Pokémon meanwhile
-  const stage = $('#dStage'), sceneH = stage.clientHeight - 62, sceneW = stage.clientWidth * .94;
-  const tallest = Math.max(ADAM_CM, monCm), adamW = ADAM_CM * 51 / 110, monW = monCm * (shape ? shape.w / shape.h : 1);
-  const px = Math.min(sceneH / tallest, sceneW / (adamW + monW + tallest * .12));
-  const el = shape ? copyOf(shape.el) : Object.assign(document.createElement('div'), {className: 'sz-unknown', textContent: '?'});
-  el.style.height = `${Math.max(4, monCm * px)}px`;
-  el.style.width = `${Math.max(4, monW * px)}px`;
-  dSize.innerHTML = `<div class="sz-scene"><div class="sz-item sz-adam">${ADAM_SVG(ADAM_CM * px)}<span class="sz-label" style="margin-right:${adamW * px * .24}px">Adam<br>${cm(ADAM_CM)}</span></div>` +
-    `<div class="sz-item sz-mon"><span class="sz-label">${name}<br>${cm(monCm)}</span></div></div><div class="sz-ground"></div>`;
-  dSize.querySelector('.sz-mon').prepend(el);
-  const r = monCm / ADAM_CM;
-  const size = r < .33 ? 0 : r < .85 ? 1 : r <= 1.18 ? 2 : r < 3 ? 3 : 4;  // much smaller … much, much bigger
-  announce(id, {after: `nl-size-${size}`});
-}
-
-$('#dStage').addEventListener('click', pokeTap);
-$('#dAttack').addEventListener('click', attack);
-$('#dSizeBtn').addEventListener('click', showSize);
-$('#dFamily').addEventListener('click', e => {
-  const b = e.target.closest('.d-fam');
-  if (!b || evolving) return;
-  const id = +b.dataset.id;
-  if (id === current) return pokeTap();
-  if (sizeMode) return showMon(id), renderSize();  // comparing sizes: show the next one, no evolving
-  if (KIDS[current].includes(id)) return evolve(id);
-  showMon(id);
-  restart(dPoke, 'born');
-  announce(id);
-});
-$('#dClose').addEventListener('click', closeDetail);
-detail.addEventListener('click', e => {  // tapping the background closes
-  if (e.target === detail || e.target.classList.contains('rays')) closeDetail();
-});
 
 /* ---------------- "Where is …?": hear a name, find the picture ---------------- */
 const game = $('#game'), gOptions = $('#gOptions');
@@ -1354,7 +997,6 @@ function closeGame() {
 $('#gClose').addEventListener('click', closeGame);
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (!detail.hidden) closeDetail();
   if (!game.hidden) closeGame();
 });
 // iPadOS can hand back a home-screen app whose AudioContext says "running" but is silent,
@@ -1364,9 +1006,6 @@ document.addEventListener('visibilitychange', () => {
   stopSound();
   clearTimeout(gTimer);
   gRound++;  // a round still loading must not start speaking into the dropped context
-  window.PokeAttack?.stop();
-  sizeReq++;
-  if (evolving) { evolving = 0; showMon(current); }
   dropAudio();
 });
 
