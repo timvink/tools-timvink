@@ -639,7 +639,7 @@ document.addEventListener('error', e => e.target.tagName === 'IMG' && e.target.p
 
 /* ---------------- sound ---------------- */
 // Everything Adam hears goes through one AudioContext, woken on a tap: recorded clips of every
-// name and phrase (scripts/build-pokedex-voice.py) and soft chimes. Not the browser's speech
+// name and phrase (scripts/pokedex-voice) and soft chimes. Not the browser's speech
 // engine: on a Mac it ends every utterance with a 5 ms full-scale burst, a painful tick.
 // iPadOS can hand back a silent context after the app was hidden, so it is dropped then
 // (see visibilitychange) and rebuilt here.
@@ -662,8 +662,8 @@ function dropAudio() {
 }
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
 
-// Bump after re-recording clips (build-pokedex-voice.py --force), so iPads fetch them anew.
-const VOICE_VERSION = 1;
+// Bump after recording clips again, so installed apps fetch the new ones.
+const VOICE_VERSION = 2;
 const clips = new Map();  // clip key -> Promise<AudioBuffer | null>, the last few only
 function loadClip(key) {
   if (!clips.has(key)) {
@@ -1013,6 +1013,13 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------------- offline ---------------- */
+// Recordings of an older voice are never asked for again: free their space.
+window.caches?.keys().then(names => names.filter(n => n.startsWith('adams-pokedex-media')).forEach(async n => {
+  const cache = await caches.open(n);
+  for (const req of await cache.keys()) {
+    if (req.url.includes('/voice/') && !req.url.endsWith(`?v=${VOICE_VERSION}`)) cache.delete(req);
+  }
+})).catch(() => {});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   const reg = navigator.serviceWorker.register('sw.js');
   // A home-screen app can stay open for days: look for a new version whenever it comes back,
