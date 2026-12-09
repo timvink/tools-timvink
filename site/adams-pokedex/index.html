@@ -1013,11 +1013,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------------- offline ---------------- */
-// Recordings of an older voice are never asked for again: free their space.
+// Recordings of an older voice are never asked for again: free their space (never a newer one's).
 window.caches?.keys().then(names => names.filter(n => n.startsWith('adams-pokedex-media')).forEach(async n => {
   const cache = await caches.open(n);
   for (const req of await cache.keys()) {
-    if (req.url.includes('/voice/') && !req.url.endsWith(`?v=${VOICE_VERSION}`)) cache.delete(req);
+    if (req.url.includes('/voice/') && +new URL(req.url).searchParams.get('v') < VOICE_VERSION) cache.delete(req);
   }
 })).catch(() => {});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

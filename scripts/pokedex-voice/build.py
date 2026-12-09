@@ -104,15 +104,19 @@ def remote(host, scripts, files, command):
     """Copy GPU scripts and files to a fresh folder on host and run command there; returns the folder."""
     work = run("ssh", host, "mktemp -d")
     run("scp", "-q", *(str(HERE / f) for s in scripts for f in (s, f"{s}.lock")), *map(str, files), f"{host}:{work}/")
-    subprocess.run(["ssh", host, f"cd {work} && {{ {command}; }} 2> log.txt || {{ tail -5 log.txt; exit 1; }}"], check=True)
+    subprocess.run(["ssh", host, f"cd {shlex.quote(work)} && {{ {command}; }} 2> log.txt || {{ tail -5 log.txt; exit 1; }}"], check=True)
     return work
 
 
 def fetch(host, work, paths, dest):
     """Copy paths (relative to host:work) into dest, then remove work."""
-    with subprocess.Popen(["ssh", host, f"tar -C {work} -cf - {' '.join(map(shlex.quote, paths))} && rm -rf {shlex.quote(work)}"],
+    if not paths:
+        return run("ssh", host, f"rm -rf {shlex.quote(work)}")
+    with subprocess.Popen(["ssh", host, f"tar -C {shlex.quote(work)} -cf - {' '.join(map(shlex.quote, paths))} && rm -rf {shlex.quote(work)}"],
                           stdout=subprocess.PIPE) as tar:
         subprocess.run(["tar", "-xf", "-", "-C", str(dest)], stdin=tar.stdout, check=True)
+    if tar.returncode:
+        raise RuntimeError(f"copying takes from {host} failed")
 
 
 def english_targets():
@@ -128,7 +132,7 @@ def score(key, r):
     the first one and for Whisper hearing a word before the name (it also does that on its own,
     "A Greninja", so it weighs less), and a bonus when Whisper writes the name exactly."""
     said = NAMES[key][0] if key in NAMES else ENGLISH[key][0]
-    return (r["per"] + .6 * r["stray_start"] + .4 * (EXTRA.match(r["text"]) is not None)
+    return (r["per"] + .6 * r["stray_start"] + .4 * (key in NAMES and EXTRA.match(r["text"]) is not None)
             - .3 * (plain(r["text"]) == plain(said)))
 
 
@@ -138,7 +142,8 @@ def summary(report):
     path.write_text(json.dumps(report, ensure_ascii=False, indent=1))
     names = [r for k, r in report.items() if k in NAMES]
     stray = [k for k, r in report.items() if r["stray_start"]]
-    print(f"names: mean phoneme error {statistics.mean(r['per'] for r in names):.3f} (0 = exactly as written)")
+    if names:
+        print(f"names: mean phoneme error {statistics.mean(r['per'] for r in names):.3f} (0 = exactly as written)")
     print(f"a stray sound before {len(stray)} clips: {' '.join(stray)}")
     print("worst: clip | score | should say | heard | Whisper understood")
     for k, r in sorted(report.items(), key=lambda kr: -score(*kr))[:30]:
@@ -160,7 +165,7 @@ def takes(host, takes_of, tmp, first=0):
     (Path(tmp) / "targets.json").write_text(json.dumps({j["key"]: targets[j["key"].split("~")[0]] for j in jobs}, ensure_ascii=False))
     work = remote(host, ["tts.py", "check.py"], [Path(tmp) / "jobs.json", Path(tmp) / "targets.json"],
                   "uv run --quiet --script tts.py jobs.json takes && uv run --quiet --script check.py targets.json takes > report.json")
-    return work, json.loads(run("ssh", host, f"cat {work}/report.json"))
+    return work, json.loads(run("ssh", host, f"cat {shlex.quote(work)}/report.json"))
 
 
 def record(host, keys):
@@ -196,7 +201,7 @@ def check(host):
         run("tar", "--no-xattrs", "-cf", str(Path(tmp) / "clips.tar"), "-C", str(OUT), *(f"{k}.mp3" for k in targets))
         work = remote(host, ["check.py"], [Path(tmp) / "targets.json", Path(tmp) / "clips.tar"],
                       "mkdir clips && tar -xf clips.tar -C clips && uv run --quiet --script check.py targets.json clips > report.json")
-        report = json.loads(run("ssh", host, f"cat {work}/report.json && rm -rf {shlex.quote(work)}"))
+        report = json.loads(run("ssh", host, f"cat {shlex.quote(work)}/report.json && rm -rf {shlex.quote(work)}"))
     summary(report)
 
 
@@ -210,6 +215,7 @@ def main():
     if a.check:
         return check(a.host)
     every = [*NAMES, *ENGLISH, *DUTCH]
+    a.keys = list(dict.fromkeys(a.keys))
     unknown = set(a.keys) - set(every)
     if unknown:
         raise SystemExit(f"unknown clips: {' '.join(sorted(unknown))}")
