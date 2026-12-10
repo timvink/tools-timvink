@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-07",
+  "last_updated": "2026-12-10",
   "companies": [
     {
       "id": "anthropic",
@@ -841,6 +841,13 @@
           "tier": "minor",
           "description": "Gemini 4 Neon is a fast, mid-priced model in the Gemini 4 family from Google, built for coding and agentic work. It is suited for repository and terminal coding, web...",
           "openrouter_id": "google/gemini-4-neon"
+        },
+        {
+          "name": "Nano Banana 3",
+          "date": "2026-12-08",
+          "tier": "minor",
+          "description": "Nano Banana 3 (Gemini Nano Banana 3) is Google's image generation and editing model, succeeding Nano Banana 2.1. It accepts text and image inputs and returns images with optional text....",
+          "openrouter_id": "google/gemini-nano-banana-3"
         }
       ]
     },
