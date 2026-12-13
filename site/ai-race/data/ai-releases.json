@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-10",
+  "last_updated": "2026-12-13",
   "companies": [
     {
       "id": "anthropic",
@@ -609,6 +609,13 @@
           "tier": "flagship",
           "description": "GPT-6.2 Sol is an upgrade to GPT-6.1 Sol from OpenAI, positioned below the flagship GPT-6.2 Astra in the GPT-6.2 series. It is an efficient, versatile model for everyday work, suited...",
           "openrouter_id": "openai/gpt-6.2-sol:batch"
+        },
+        {
+          "name": "GPT-6.3 Astra",
+          "date": "2026-12-11",
+          "tier": "flagship",
+          "description": "GPT-6.3 Astra is the flagship model in the GPT-6.3 series from OpenAI, built for the hardest work. It is suited for agentic coding, frontend and physical engineering, and professional work,...",
+          "openrouter_id": "openai/gpt-6.3-astra"
         }
       ]
     },
