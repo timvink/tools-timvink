@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-13",
+  "last_updated": "2026-12-16",
   "companies": [
     {
       "id": "anthropic",
@@ -855,6 +855,13 @@
           "tier": "minor",
           "description": "Nano Banana 3 (Gemini Nano Banana 3) is Google's image generation and editing model, succeeding Nano Banana 2.1. It accepts text and image inputs and returns images with optional text....",
           "openrouter_id": "google/gemini-nano-banana-3"
+        },
+        {
+          "name": "Lyria 4",
+          "date": "2026-12-15",
+          "tier": "minor",
+          "description": "Full-length songs are priced at $0.10 per song. Lyria 4 is Google's music generation model, available through the Gemini API. Generate full-length songs (45 seconds to 5 minutes) in 48...",
+          "openrouter_id": "google/lyria-4"
         }
       ]
     },
