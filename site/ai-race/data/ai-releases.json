@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-16",
+  "last_updated": "2026-12-19",
   "companies": [
     {
       "id": "anthropic",
@@ -862,6 +862,13 @@
           "tier": "minor",
           "description": "Full-length songs are priced at $0.10 per song. Lyria 4 is Google's music generation model, available through the Gemini API. Generate full-length songs (45 seconds to 5 minutes) in 48...",
           "openrouter_id": "google/lyria-4"
+        },
+        {
+          "name": "Gemini Helium",
+          "date": "2026-12-18",
+          "tier": "minor",
+          "description": "Gemini Helium is Google’s successor to Gemini Hydrogen. It accepts text, images, audio, PDFs and video and generates text. It supports reasoning, function calling, JSON Schema outputs and Google Search.",
+          "openrouter_id": "google/gemini-helium"
         }
       ]
     },
