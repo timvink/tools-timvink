@@ -13,6 +13,10 @@
 			--card-bg: #ffffff;
 			--accent: #6366f1;
 			--accent-light: #eef2ff;
+			--border: rgba(99, 102, 241, 0.14);
+			--thumb-bg: linear-gradient(135deg, #eef2ff, #e2e8f0);
+			--shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+			--shadow-hover: 0 14px 32px rgba(15, 23, 42, 0.12);
 		}
 
 		* {
@@ -30,8 +34,24 @@
 			flex-direction: column;
 		}
 
+		.wrap {
+			width: 100%;
+			max-width: 1500px;
+			margin-inline: auto;
+			padding-inline: clamp(1.25rem, 4vw, 3rem);
+		}
+
+		.visually-hidden {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
 		header {
-			padding: 1.5rem clamp(1.25rem, 4vw, 3rem);
+			padding-block: 1.5rem;
 		}
 
 		.brand {
@@ -44,96 +64,226 @@
 
 		main {
 			flex: 1;
-			padding: 0 clamp(1.25rem, 4vw, 3rem) 3rem;
+			padding-bottom: 3rem;
 		}
 
 		.hero {
 			max-width: 48rem;
-			margin-bottom: 2.5rem;
+			margin-bottom: 1.5rem;
 		}
 
 		.hero h1 {
-			font-size: clamp(2rem, 6vw, 3.25rem);
+			font-size: clamp(1.75rem, 4vw, 2.5rem);
 			line-height: 1.2;
-			margin: 0 0 1rem;
+			margin: 0 0 0.5rem;
 		}
 
 		.hero p {
 			margin: 0;
-			font-size: 1.05rem;
+			color: var(--muted);
+		}
+
+		.toolbar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem 1rem;
+			margin-bottom: 1.5rem;
+		}
+
+		.toolbar[hidden] {
+			display: none;
+		}
+
+		.search-box {
+			position: relative;
+			flex: 0 1 24rem;
+		}
+
+		.search-box svg {
+			position: absolute;
+			left: 0.9rem;
+			top: 50%;
+			translate: 0 -50%;
+			color: var(--muted);
+			pointer-events: none;
+		}
+
+		.search-box input {
+			width: 100%;
+			appearance: none;
+			font: inherit;
+			color: var(--fg);
+			background: var(--card-bg);
+			border: 1px solid rgba(99, 102, 241, 0.28);
+			border-radius: 999px;
+			padding: 0.55rem 2.5rem 0.55rem 2.5rem;
+		}
+
+		.search-box input:focus {
+			outline: none;
+			border-color: var(--accent);
+			box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+		}
+
+		.search-box kbd {
+			position: absolute;
+			right: 0.9rem;
+			top: 50%;
+			translate: 0 -50%;
+			font: 600 0.75rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+			color: var(--muted);
+			border: 1px solid rgba(99, 102, 241, 0.28);
+			border-radius: 0.35rem;
+			padding: 0.2rem 0.4rem;
+			pointer-events: none;
+		}
+
+		.search-box input:focus + kbd,
+		.search-box input:not(:placeholder-shown) + kbd {
+			display: none;
+		}
+
+		@media (hover: none) {
+			.search-box kbd {
+				display: none;
+			}
+		}
+
+		.search-status {
+			margin: 0;
+			font-size: 0.9rem;
 			color: var(--muted);
 		}
 
 		.tool-grid {
 			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-			gap: 1.5rem;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.25rem;
+		}
+
+		@media (min-width: 480px) {
+			.tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		}
+
+		@media (min-width: 760px) {
+			.tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		}
+
+		@media (min-width: 1000px) {
+			.tool-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+		}
+
+		@media (min-width: 1200px) {
+			.tool-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 		}
 
 		.tool-card {
-			background: var(--card-bg);
-			border-radius: 1.25rem;
-			padding: 1.75rem;
-			box-shadow: 0 15px 35px rgba(15, 23, 42, 0.08);
-			border: 1px solid rgba(99, 102, 241, 0.12);
 			display: flex;
 			flex-direction: column;
-			gap: 1rem;
+			background: var(--card-bg);
+			border: 1px solid var(--border);
+			border-radius: 0.875rem;
+			overflow: hidden;
+			color: inherit;
+			text-decoration: none;
+			box-shadow: var(--shadow);
+			transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+		}
+
+		.tool-card[hidden] {
+			display: none;
+		}
+
+		.tool-card:hover {
+			transform: translateY(-3px);
+			box-shadow: var(--shadow-hover);
+			border-color: rgba(99, 102, 241, 0.4);
+		}
+
+		.tool-card:focus-visible {
+			outline: 3px solid var(--accent);
+			outline-offset: 3px;
+		}
+
+		.tool-thumb {
+			display: block;
+			width: 100%;
+			height: auto;
+			aspect-ratio: 16 / 10;
+			object-fit: cover;
+			background: var(--thumb-bg);
+			border-bottom: 1px solid var(--border);
+		}
+
+		.tool-body {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.4rem;
+			padding: 0.8rem 1rem 0.9rem;
 		}
 
 		.tool-label {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.4rem;
-			font-size: 0.85rem;
+			font-size: 0.72rem;
 			font-weight: 600;
+			line-height: 1.5;
 			color: var(--accent);
 			background: var(--accent-light);
-			padding: 0.3rem 0.75rem;
+			padding: 0.1rem 0.55rem;
 			border-radius: 999px;
 		}
 
 		.tool-card h2 {
 			margin: 0;
-			font-size: 1.35rem;
+			font-size: 1rem;
+			line-height: 1.3;
+			transition: color 0.15s ease;
+		}
+
+		.tool-card:hover h2 {
+			color: var(--accent);
+		}
+
+		.tool-card h2 span {
+			color: var(--muted);
+			font-weight: 400;
 		}
 
 		.tool-card p {
 			margin: 0;
+			font-size: 0.85rem;
+			line-height: 1.45;
 			color: var(--muted);
 		}
 
 		.tool-meta {
-			font-size: 0.9rem;
+			margin-top: auto;
+			padding-top: 0.2rem;
+			font-size: 0.75rem;
 			color: var(--muted);
 		}
 
-		.tool-link {
-			margin-top: auto;
-			align-self: flex-start;
-			text-decoration: none;
-			font-weight: 600;
-			color: var(--card-bg);
+		.empty {
+			margin: 2rem 0;
+			text-align: center;
+			color: var(--muted);
 		}
 
-		.tool-link span {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.35rem;
-			padding: 0.65rem 1.1rem;
-			border-radius: 999px;
-			background: var(--accent);
-			color: #fff;
-			transition: transform 0.15s ease;
-		}
+		@media (prefers-reduced-motion: reduce) {
+			.tool-card,
+			.tool-card h2 {
+				transition: none;
+			}
 
-		.tool-link span:hover,
-		.tool-link span:focus-visible {
-			transform: translateX(2px);
+			.tool-card:hover {
+				transform: none;
+			}
 		}
 
 		footer {
-			padding: 1.5rem clamp(1.25rem, 4vw, 3rem) 2rem;
+			padding-block: 1.5rem 2rem;
 			font-size: 0.9rem;
 			color: var(--muted);
 			display: flex;
@@ -155,242 +305,292 @@
 				color-scheme: dark;
 				--bg: #0f172a;
 				--fg: #f8fafc;
-				--muted: #e2e8f0;
+				--muted: #cbd5e1;
 				--card-bg: #111827;
 				--accent-light: rgba(99, 102, 241, 0.14);
+				--border: rgba(99, 102, 241, 0.26);
+				--thumb-bg: linear-gradient(135deg, #1e1b4b, #1e293b);
+				--shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+				--shadow-hover: 0 16px 34px rgba(0, 0, 0, 0.5);
 			}
 
-			.tool-card {
-				box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
-				border-color: rgba(99, 102, 241, 0.26);
+			.tool-card:hover h2 {
+				color: #a5b4fc;
 			}
 		}
 	</style>
 </head>
 <body>
-	<header>
+	<header class="wrap">
 		<div class="brand">tools.timvink.nl</div>
 	</header>
 
-	<main>
+	<main class="wrap">
 		<section class="hero">
 			<h1>Small, purposeful tools built for the web.</h1>
-			<p>Mostly entirely vibe-coded experiments, self-hosted where possible, always mobile-friendly. Everything below is a single static HTML file.</p>
+			<p>Vibe-coded experiments, self-hosted where possible, always mobile-friendly.</p>
 		</section>
 
-		<section class="tool-grid" aria-label="Tool list">
-			<article class="tool-card">
-				<span class="tool-label">Picture book</span>
-				<div>
+		<div class="toolbar" id="toolbar" hidden>
+			<div class="search-box" role="search">
+				<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg>
+				<label class="visually-hidden" for="search">Search tools</label>
+				<input type="search" id="search" placeholder="Search 18 tools" autocomplete="off" spellcheck="false" aria-controls="tools" aria-keyshortcuts="/">
+				<kbd aria-hidden="true">/</kbd>
+			</div>
+			<p class="search-status" id="search-status" role="status" aria-live="polite"></p>
+		</div>
+
+		<section class="tool-grid" id="tools" aria-label="Tools">
+			<a class="tool-card" href="family-code.html" data-keywords="2fa totp authenticator otp qr scam voice clone phone verify">
+				<img class="tool-thumb" src="thumbs/family-code.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Security</span>
+					<h2>Family Code</h2>
+					<p>A shared authenticator code so your family can tell a real call from a scam.</p>
+					<div class="tool-meta"><time datetime="2026-12">Dec 2026</time></div>
+				</div>
+			</a>
+
+			<a class="tool-card" href="adams-pokedex/" data-keywords="nederlands dutch pokemon kids toddler evolution eevee favourites types where is game ipad android install app">
+				<img class="tool-thumb" src="thumbs/adams-pokedex.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Picture book</span>
 					<h2>Adams Pokédex</h2>
-					<p>A Pokédex for a four-year-old: all 1025 Pokémon, one evolution family per row, Eevee fanning out into all eight. Tap a Pokémon and it jumps and says its name. Heart your favourites onto your own shelf, filter by type, or play &ldquo;Where is&hellip;?&rdquo;: hear a name, find the picture. Installable on iPad and Android.</p>
+					<p>All 1025 Pokémon for a four-year-old: tap one and it says its name.</p>
+					<div class="tool-meta"><time datetime="2026-12">Dec 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Dec 2026 &middot; Standalone HTML</div>
-				<a class="tool-link" href="adams-pokedex/">
-					<span>Open tool &rarr;</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Visualization</span>
-				<div>
+			<a class="tool-card" href="you-are-here.html" data-keywords="three.js 3d galaxy milky way space stars spiral arms sun astronomy">
+				<img class="tool-thumb" src="thumbs/you-are-here.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Visualization</span>
 					<h2>You Are Here</h2>
-					<p>The Milky Way, and us. A slowly turning, painterly 3D portrait of our galaxy &mdash; dusty spiral arms, a glowing bar, a hundred thousand stars &mdash; with a hand-drawn arrow pointing at the Sun. Drag to orbit, fly home to our spot in the band, or show the names of the arms. Touch-friendly.</p>
+					<p>A slowly turning 3D portrait of the Milky Way, with an arrow at the Sun.</p>
+					<div class="tool-meta"><time datetime="2026-12">Dec 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Dec 2026 &middot; Standalone HTML</div>
-				<a class="tool-link" href="you-are-here.html">
-					<span>Open tool &rarr;</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Explainer</span>
-				<div>
+			<a class="tool-card" href="zonnekalender.html" data-keywords="nederlands dutch kids zon sunrise sunset day length seasons earth tilt summer time amsterdam 2026 2027">
+				<img class="tool-thumb" src="thumbs/zonnekalender.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Explainer</span>
 					<h2>Noams Zonnekalender</h2>
-					<p>Sunrise and sunset in Amsterdam for every day of 2026 and 2027, with day length, minutes gained per day, and the summer-time jumps. Below it, three linked pictures explain why: the tilted Earth on its orbit, Amsterdam's daily path through light and dark, and the sun's arc across the sky. In Dutch, touch-friendly.</p>
+					<p>Sunrise and sunset in Amsterdam for every day, and why they shift. In Dutch.</p>
+					<div class="tool-meta"><time datetime="2026-11">Nov 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Nov 2026 &middot; Standalone HTML</div>
-				<a class="tool-link" href="zonnekalender.html">
-					<span>Open tool &rarr;</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Game</span>
-				<div>
+			<a class="tool-card" href="romeinse-cijfers.html" data-keywords="nederlands dutch kids rekenen math roman numerals romeinse cijfers xlvii sums">
+				<img class="tool-thumb" src="thumbs/romeinse-cijfers.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Game</span>
 					<h2>Noams Romeinse Rijk</h2>
-					<p>Roman numerals for a seven-year-old. First the explainer, with a slider that translates any number up to 100 and shows how XLVII is built. Then five levels of games: crack the code carved on a stone vault, chisel a number into your own tablet, and solve sums written in Roman numerals &mdash; never crossing a ten. In Dutch, touch-friendly.</p>
+					<p>Roman numerals for a seven-year-old: an explainer, then five levels of games. In Dutch.</p>
+					<div class="tool-meta"><time datetime="2026-09">Sep 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Sep 2026 &middot; Standalone HTML</div>
-				<a class="tool-link" href="romeinse-cijfers.html">
-					<span>Open tool &rarr;</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Game</span>
-				<div>
+			<a class="tool-card" href="kikkersprong.html" data-keywords="nederlands dutch kids rekenen math sommen frog kikker addition subtraction speed levels record">
+				<img class="tool-thumb" src="thumbs/kikkersprong.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Game</span>
 					<h2>Noams Kikkersprong</h2>
-					<p>Speed maths for a seven-year-old: every correct sum hops the frog one lily pad, a full crossing unlocks a harder level. Starts at 7 + 2, climbs to 24 + 36 and 60 + ? = 100, never past 100. Two minutes, points for being fast, a personal record. In Dutch, touch-friendly.</p>
+					<p>Two minutes of speed sums up to 100, each one hops the frog a lily pad. In Dutch.</p>
+					<div class="tool-meta"><time datetime="2026-09">Sep 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Sep 2026 &middot; Standalone HTML</div>
-				<a class="tool-link" href="kikkersprong.html">
-					<span>Open tool &rarr;</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Practice</span>
-				<div>
+			<a class="tool-card" href="rekenrace.html" data-keywords="nederlands dutch kids rekenen math sommen addition subtraction tientallen splitting hints stars record">
+				<img class="tool-thumb" src="thumbs/rekenrace.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Practice</span>
 					<h2>Noams Rekenrace</h2>
-					<p>Ten hard sums up to 100 for a seven-year-old: every one crosses a ten, so 24 + 36 and 82 &minus; 37 rather than easy plusses. Splitting hints, stars, a personal record. In Dutch, touch-friendly.</p>
+					<p>Ten hard sums up to 100 for a seven-year-old, each crossing a ten. In Dutch.</p>
+					<div class="tool-meta"><time datetime="2026-09">Sep 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Sep 2026 &middot; Standalone HTML</div>
-				<a class="tool-link" href="rekenrace.html">
-					<span>Open tool &rarr;</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Explainer</span>
-				<div>
+			<a class="tool-card" href="knikkerbank.html" data-keywords="nederlands dutch kids money geld bank run marbles knikkers vault economics">
+				<img class="tool-thumb" src="thumbs/knikkerbank.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Explainer</span>
 					<h2>Noams Knikkerbank</h2>
-					<p>What is a bank, explained to a seven-year-old in nine interactive steps: marbles become money, the vault hands out paper promises, and you watch a bank run empty the safe. In Dutch.</p>
+					<p>What is a bank? Nine interactive steps with marbles, for a seven-year-old. In Dutch.</p>
+					<div class="tool-meta"><time datetime="2026-09">Sep 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Sep 2026 · Standalone HTML</div>
-				<a class="tool-link" href="knikkerbank.html">
-					<span>Open tool →</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Game</span>
-				<div>
+			<a class="tool-card" href="bommen-graven.html" data-keywords="nederlands dutch kids minesweeper mijnenveger bombs garden tuin flags offline puzzle">
+				<img class="tool-thumb" src="thumbs/bommen-graven.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Game</span>
 					<h2>Bommen Graven</h2>
-					<p>A kid-friendly Minesweeper with a garden-digging theme. Dig in the grass, plant flags, and watch out for the bombs. In Dutch, touch-friendly, works offline.</p>
+					<p>A kid-friendly Minesweeper: dig in the garden and watch out for bombs. In Dutch.</p>
+					<div class="tool-meta"><time datetime="2026-07">Jul 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Jul 2026 · Standalone HTML</div>
-				<a class="tool-link" href="bommen-graven.html">
-					<span>Open tool →</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Visualization</span>
-				<div>
+			<a class="tool-card" href="ai-race/" data-keywords="anthropic claude openai gpt google deepmind gemini xai grok meta llm models releases timeline">
+				<img class="tool-thumb" src="thumbs/ai-race.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Visualization</span>
 					<h2>The AI Race</h2>
-					<p>Interactive timeline of every major model release from Anthropic, OpenAI, Google DeepMind, and xAI — watch the pace accelerate.</p>
+					<p>Every major model release from the big AI labs on one timeline.</p>
+					<div class="tool-meta"><time datetime="2026-03">Mar 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Mar 2026 · Standalone HTML</div>
-				<a class="tool-link" href="ai-race/">
-					<span>Open tool →</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Visualization</span>
-				<div>
+			<a class="tool-card" href="midnight-sky.html" data-keywords="three.js 3d stars constellations zodiac celestial sphere night sky astronomy">
+				<img class="tool-thumb" src="thumbs/midnight-sky.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Visualization</span>
 					<h2>Midnight Sky</h2>
-					<p>Interactive 3D celestial sphere showing all 88 constellations, zodiac positions, and visible sky based on date and latitude.</p>
+					<p>A 3D sky with all 88 constellations, for any date and latitude.</p>
+					<div class="tool-meta"><time datetime="2025-12">Dec 2025</time></div>
 				</div>
-				<div class="tool-meta">Updated Dec 2025 · Standalone HTML</div>
-				<a class="tool-link" href="midnight-sky.html">
-					<span>Open tool →</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Visualization</span>
-				<div>
+			<a class="tool-card" href="planet-positions.html" data-keywords="astrology zodiac i ching gates human design planets mandala real-time">
+				<img class="tool-thumb" src="thumbs/planet-positions.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Visualization</span>
 					<h2>Planet Positions</h2>
-					<p>Interactive mandala showing real-time planet positions mapped to the zodiac and the 64 I Ching gates with search and gate highlighting.</p>
+					<p>Real-time planet positions on a mandala of the zodiac and the 64 I Ching gates.</p>
+					<div class="tool-meta"><time datetime="2026-02">Feb 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Feb 2026 · Standalone HTML</div>
-				<a class="tool-link" href="planet-positions.html">
-					<span>Open tool →</span>
-				</a>
-			</article>
+			</a>
 
-                        <article class="tool-card">
-                                <span class="tool-label">Visualization</span>
-                                <div>
-                                        <h2>Precession of the Equinoxes</h2>
-                                        <p>Interactive 3D and 2D visualization of the 26,000-year axial precession cycle and the astrological ages.</p>
-                                </div>
-                                <div class="tool-meta">Updated Dec 2025 · Standalone HTML</div>
-                                <a class="tool-link" href="precession-equinoxes.html">
-                                        <span>Open tool →</span>
-                                </a>
-                        </article>
+			<a class="tool-card" href="precession-equinoxes.html" data-keywords="three.js 3d 2d astronomy axial precession great year astrology ages zodiac babylonian">
+				<img class="tool-thumb" src="thumbs/precession-equinoxes.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Visualization</span>
+					<h2>Precession of the Equinoxes</h2>
+					<p>The 26,000-year wobble of Earth's axis and the astrological ages.</p>
+					<div class="tool-meta"><time datetime="2025-12">Dec 2025</time></div>
+				</div>
+			</a>
 
-
-			<article class="tool-card">
-				<span class="tool-label">Reading</span>
-				<div>
+			<a class="tool-card" href="rsvp-reader.html" data-keywords="rapid serial visual presentation speed reading words per minute wpm focus">
+				<img class="tool-thumb" src="thumbs/rsvp-reader.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Reading</span>
 					<h2>RSVP Reader</h2>
-					<p>Rapid Serial Visual Presentation reader that displays text one word at a time with adjustable speed and optimal recognition point highlighting.</p>
+					<p>Read any text one word at a time, at the speed you choose.</p>
+					<div class="tool-meta"><time datetime="2026-01">Jan 2026</time></div>
 				</div>
-				<div class="tool-meta">Updated Jan 2026 · Standalone HTML</div>
-				<a class="tool-link" href="rsvp-reader.html">
-					<span>Open tool →</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Self-test</span>
-				<div>
+			<a class="tool-card" href="adhd-self-test.html" data-keywords="adhd asrs screener quiz attention mental health">
+				<img class="tool-thumb" src="thumbs/adhd-self-test.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Self-test</span>
 					<h2>One-Minute ADHD Test</h2>
-					<p>Interactive ASRS-5 screener that walks you through six research-backed questions with instant scoring and guidance.</p>
+					<p>The six-question ASRS-5 screener, with instant scoring.</p>
+					<div class="tool-meta"><time datetime="2025-11">Nov 2025</time></div>
 				</div>
-				<div class="tool-meta">Updated Nov 2025 · Standalone HTML</div>
-				<a class="tool-link" href="adhd-self-test.html">
-					<span>Open tool →</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Comparison</span>
-				<div>
+			<a class="tool-card" href="city-comparison/" data-keywords="urban scale comparator map overlay mercator amsterdam london new york react">
+				<img class="tool-thumb" src="thumbs/city-comparison.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Comparison</span>
 					<h2>City Comparison</h2>
-					<p>Compare cities side-by-side with detailed metrics, data visualizations, and insights to help inform your next move.</p>
+					<p>Lay one city over another on a map to compare their true size.</p>
+					<div class="tool-meta"><time datetime="2025-12">Dec 2025</time></div>
 				</div>
-				<div class="tool-meta">Updated Dec 2025 · React App</div>
-				<a class="tool-link" href="city-comparison/">
-					<span>Open tool →</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">Calculator</span>
-				<div>
+			<a class="tool-card" href="compounding-growth.html" data-keywords="finance money savings investing interest rate chart yearly">
+				<img class="tool-thumb" src="thumbs/compounding-growth.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">Calculator</span>
 					<h2>Compound Interest Calculator</h2>
-					<p>Visualize the power of compound interest over time with interactive charts and detailed yearly breakdowns.</p>
+					<p>See how compound interest grows your money, year by year.</p>
+					<div class="tool-meta"><time datetime="2025-12">Dec 2025</time></div>
 				</div>
-				<div class="tool-meta">Updated Dec 2025 · Standalone HTML</div>
-				<a class="tool-link" href="compounding-growth.html">
-					<span>Open tool →</span>
-				</a>
-			</article>
+			</a>
 
-			<article class="tool-card">
-				<span class="tool-label">External Link</span>
-				<div>
-					<h2>AltAlpha</h2>
-					<p>Compare and explore alternative keyboard layouts beyond QWERTY. Interactive rankings with ergonomic metrics and community resources.</p>
+			<a class="tool-card" href="https://altalpha.timvink.nl/" target="_blank" rel="noopener" data-keywords="keyboard layouts qwerty colemak dvorak ergonomics typing ranking">
+				<img class="tool-thumb" src="thumbs/altalpha.webp" width="480" height="300" loading="lazy" decoding="async" alt="">
+				<div class="tool-body">
+					<span class="tool-label">External Link</span>
+					<h2>AltAlpha <span aria-hidden="true">↗</span></h2>
+					<p>Alternative keyboard layouts to QWERTY, ranked by ergonomic metrics.</p>
+					<div class="tool-meta">altalpha.timvink.nl<span class="visually-hidden">, opens in a new tab</span></div>
 				</div>
-				<div class="tool-meta">External Site</div>
-				<a class="tool-link" href="https://altalpha.timvink.nl/" target="_blank">
-					<span>Visit site →</span>
-				</a>
-			</article>
+			</a>
 		</section>
+
+		<p class="empty" id="empty" hidden>No tools match “<span id="empty-query"></span>”.</p>
 	</main>
 
-	<footer>
+	<footer class="wrap">
 		Created by Tim Vink ·
 		<a href="https://github.com/timvink/tools-timvink" aria-label="GitHub repository" title="GitHub repository">
 			<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
 		</a>
 	</footer>
+
+	<script>
+		(() => {
+			const toolbar = document.getElementById('toolbar');
+			const input = document.getElementById('search');
+			const status = document.getElementById('search-status');
+			const empty = document.getElementById('empty');
+			const emptyQuery = document.getElementById('empty-query');
+			const cards = [...document.querySelectorAll('.tool-card')];
+
+			// Lower case without accents, so "pokedex" finds "Pokédex".
+			const fold = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+			const haystacks = cards.map(card => fold([
+				card.querySelector('h2').textContent,
+				card.querySelector('p').textContent,
+				card.querySelector('.tool-label').textContent,
+				card.dataset.keywords,
+			].join(' ')));
+
+			function filter() {
+				const query = input.value.trim();
+				const terms = fold(query).split(/\s+/).filter(Boolean);
+				let shown = 0;
+				cards.forEach((card, i) => {
+					card.hidden = !terms.every(term => haystacks[i].includes(term));
+					if (!card.hidden) shown++;
+				});
+				status.textContent = query ? `${shown} of ${cards.length} tools` : '';
+				emptyQuery.textContent = query;
+				empty.hidden = shown > 0;
+			}
+
+			input.placeholder = `Search ${cards.length} tools`;
+			input.addEventListener('input', filter);
+			input.addEventListener('keydown', event => {
+				if (event.key !== 'Escape') return;
+				event.preventDefault();
+				if (input.value) {
+					input.value = '';
+					filter();
+				} else {
+					input.blur();
+				}
+			});
+
+			document.addEventListener('keydown', event => {
+				if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+				const target = event.target;
+				if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+				event.preventDefault();
+				input.focus();
+				input.select();
+			});
+
+			// The browser may restore a query when coming back to the page.
+			addEventListener('pageshow', filter);
+			toolbar.hidden = false;
+			filter();
+		})();
+	</script>
 </body>
 </html>
