@@ -164,10 +164,8 @@ export default function CityComparisonApp() {
         attributionControl: false 
     }).setView(CITY_DATA[baseCityKey].center, CITY_DATA[baseCityKey].zoom);
 
-    // CartoDB Positron (Cleaner, light map)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      subdomains: 'abcd',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19
     }).addTo(map);
     
@@ -340,6 +338,9 @@ export default function CityComparisonApp() {
         }
         .leaflet-container {
             background-color: #f0f3f5;
+        }
+        .leaflet-tile-pane {
+            filter: grayscale(0.8) brightness(1.05) opacity(0.65);
         }
       `}</style>
 

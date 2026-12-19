@@ -8,5 +8,6 @@ export default defineConfig({
   base: './',
   build: {
     outDir: '../../site/city-comparison',
+    emptyOutDir: true,
   },
 })
