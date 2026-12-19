@@ -509,7 +509,7 @@
 
 		<section class="card" id="save-card" aria-labelledby="save-title">
 			<h2 id="save-title"><span class="num" aria-hidden="true">4</span> Save this key</h2>
-			<p>This page forgets the key as soon as you close or reload it, so your browser asks before you leave. Before you go, store it in a password manager (most have a field for one-time codes, or use a secure note). Then a new or replacement phone can join later without everyone meeting up again.</p>
+			<p>This page forgets the key as soon as you close or reload it. Many browsers ask before you leave, but don't count on it: before you go, store it in a password manager (most have a field for one-time codes, or use a secure note). Then a new or replacement phone can join later without everyone meeting up again.</p>
 			<p class="warn">Anyone who holds this key can make your family's codes. Treat it like a password.</p>
 
 			<div class="actions">
@@ -551,7 +551,7 @@
 				<li><strong>Always both ways.</strong> If only one side asks, a scammer who is being asked to confirm can just say “yes, that's right”. Each of you has to produce digits that only the app can give you.</li>
 				<li><strong>Split the code.</strong> Nobody reads out all six digits, so nobody can repeat a full code to someone else.</li>
 				<li><strong>Code changed while you talk?</strong> Both of you read the new one. Never accept a mismatch.</li>
-				<li><strong>A wrong answer ends the call.</strong> Anyone guessing three digits is right 1 time in 1,000, which is why the check goes both ways. If the digits don't match, or they can't answer, hang up and contact them on the number you already have for them.</li>
+				<li><strong>A wrong answer ends the call.</strong> Anyone guessing three digits is right 1 time in 1,000. If the digits don't match, or they can't answer, hang up and contact them on the number you already have for them.</li>
 			</ul>
 		</section>
 
@@ -3120,6 +3120,7 @@ var qrcode = function() {
 		$('insecure').hidden = false;
 		$('setup-grid').hidden = true;
 		$('save-card').hidden = true;
+		$('print-card').hidden = true;
 		return;
 	}
 
