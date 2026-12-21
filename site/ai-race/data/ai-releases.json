@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-19",
+  "last_updated": "2026-12-21",
   "companies": [
     {
       "id": "anthropic",
@@ -616,6 +616,13 @@
           "tier": "flagship",
           "description": "GPT-6.3 Astra is the flagship model in the GPT-6.3 series from OpenAI, built for the hardest work. It is suited for agentic coding, frontend and physical engineering, and professional work,...",
           "openrouter_id": "openai/gpt-6.3-astra"
+        },
+        {
+          "name": "GPT-Live-1.2",
+          "date": "2026-12-18",
+          "tier": "minor",
+          "description": "GPT-Live-1.2 adds full-duplex video to ChatGPT and the OpenAI API, seeing shared content while listening and responding in real time.",
+          "url": "https://openai.com/index/introducing-gpt-live-1-2"
         }
       ]
     },
@@ -862,6 +869,20 @@
           "tier": "minor",
           "description": "Full-length songs are priced at $0.10 per song. Lyria 4 is Google's music generation model, available through the Gemini API. Generate full-length songs (45 seconds to 5 minutes) in 48...",
           "openrouter_id": "google/lyria-4"
+        },
+        {
+          "name": "Gemini Titanium",
+          "date": "2026-12-16",
+          "tier": "major",
+          "description": "Gemini Titanium is Google's frontier cybersecurity model with state-of-the-art performance for cyber defense.",
+          "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/"
+        },
+        {
+          "name": "EmbeddingGemma for Biomedicine",
+          "date": "2026-12-17",
+          "tier": "minor",
+          "description": "Multimodal embedding model for private search and classification across text, images, and single-cell data in biomedicine.",
+          "url": "https://blog.google/innovation-and-ai/technology/health/embeddinggemma-biomed/"
         },
         {
           "name": "Gemini Helium",
