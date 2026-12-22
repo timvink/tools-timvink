@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-21",
+  "last_updated": "2026-12-22",
   "companies": [
     {
       "id": "anthropic",
@@ -251,6 +251,22 @@
           "description": "Claude Mythos 5.2 is the same model as Claude Fable 5.2, offered by Anthropic to organizations verified through its verification programs (such as the Cyber Verification Program) for defensive cybersecurity...",
           "openrouter_id": "anthropic/claude-mythos-5.2",
           "url": "https://www.anthropic.com/news/claude-mythos-5-2"
+        },
+        {
+          "name": "Claude Opus 5.6",
+          "date": "2026-12-21",
+          "tier": "flagship",
+          "description": "Claude Opus 5.6 is Anthropic's flagship model for demanding reasoning, coding, and long-horizon agentic work, succeeding Claude Opus 5.5 at the same price. Anthropic reports a large jump in coding,...",
+          "openrouter_id": "anthropic/claude-opus-5.6",
+          "url": "https://www.anthropic.com/news/claude-opus-5-6"
+        },
+        {
+          "name": "Claude Sonnet 5.6",
+          "date": "2026-12-21",
+          "tier": "flagship",
+          "description": "Claude Sonnet 5.6 is Anthropic's Sonnet-class model for high-volume coding, agentic, and everyday knowledge work, succeeding Claude Sonnet 5.5 at the same per-token price. Anthropic reports it is more intelligent...",
+          "openrouter_id": "anthropic/claude-sonnet-5.6",
+          "url": "https://www.anthropic.com/news/claude-sonnet-5-6"
         }
       ]
     },
@@ -623,6 +639,13 @@
           "tier": "minor",
           "description": "GPT-Live-1.2 adds full-duplex video to ChatGPT and the OpenAI API, seeing shared content while listening and responding in real time.",
           "url": "https://openai.com/index/introducing-gpt-live-1-2"
+        },
+        {
+          "name": "GPT-6.2 Cyber",
+          "date": "2026-12-21",
+          "tier": "major",
+          "description": "GPT-6.2 Cyber is a reasoning model from OpenAI for authorized security research. It can help maintainers review code, write patches, and verify that fixes address reported vulnerabilities. Access is limited...",
+          "openrouter_id": "openai/gpt-6.2-cyber"
         }
       ]
     },
