@@ -11,7 +11,7 @@ self.addEventListener('install', e => e.waitUntil(
 
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== SHELL && k !== MEDIA).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('adams-pokedex-') && k !== SHELL && k !== MEDIA).map(k => caches.delete(k))))
     .then(() => self.clients.claim())
 ));
 

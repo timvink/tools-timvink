@@ -4,6 +4,11 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>tools.timvink.nl</title>
+	<link rel="manifest" href="/manifest.webmanifest">
+	<link rel="icon" href="/icons/tools-192.png">
+	<link rel="apple-touch-icon" href="/icons/tools-192.png">
+	<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f8fb">
+	<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a">
 	<style>
 		:root {
 			color-scheme: light;
@@ -52,15 +57,36 @@
 
 		header {
 			padding-block: 1.5rem;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			flex-wrap: wrap;
+			gap: 0.75rem;
+		}
+
+		#install {
+			border: 0;
+			border-radius: 999px;
+			padding: 0.65rem 1rem;
+			background: #4f46e5;
+			color: white;
+			font: inherit;
+			font-weight: 600;
+			cursor: pointer;
 		}
 
 		.brand {
+			display: flex;
+			align-items: center;
+			gap: 0.65rem;
 			font-size: 1.1rem;
 			font-weight: 600;
 			letter-spacing: 0.04em;
 			text-transform: uppercase;
 			color: var(--muted);
 		}
+
+		.brand img { border-radius: 24%; }
 
 		main {
 			flex: 1;
@@ -322,7 +348,8 @@
 </head>
 <body>
 	<header class="wrap">
-		<div class="brand">tools.timvink.nl</div>
+		<div class="brand"><img src="/icons/tools-192.png" width="44" height="44" alt="">tools.timvink.nl</div>
+		<button id="install" type="button" hidden>Install app</button>
 	</header>
 
 	<main class="wrap">
@@ -534,6 +561,21 @@
 	</footer>
 
 	<script>
+		if ('serviceWorker' in navigator) {
+			navigator.serviceWorker.register('/sw.js').catch(console.error);
+		}
+
+		const install = document.getElementById('install');
+		window.addEventListener('beforeinstallprompt', event => {
+			event.preventDefault();
+			install.hidden = false;
+			install.onclick = () => {
+				install.hidden = true;
+				event.prompt();
+			};
+		});
+		window.addEventListener('appinstalled', () => { install.hidden = true; });
+
 		(() => {
 			const toolbar = document.getElementById('toolbar');
 			const input = document.getElementById('search');
